@@ -312,6 +312,23 @@
         from { background: #d98a16; }
         to { background: #ffb703; }
       }
+      /* ---------- Fase 10: cinturão de asteroides ---------- */
+      body.belt .progress .fill {
+        background: repeating-linear-gradient(90deg, #35c4e8 0 10px, #ffd23f 10px 14px, #e63b4e 14px 18px);
+      }
+      body.belt .throw-info { padding: 7px 8px; }
+      body.belt .throw-info .lbl { font-size: 8px; }
+      body.belt .throw-btn { font-size: clamp(15px, 4.8vw, 20px); }
+      body.belt .pip-stone { font-size: 14px; }
+      body.belt .pip-stone.on { color: #35c4e8; text-shadow: 0 0 7px rgba(53,196,232,.95), 1px 1px 0 rgba(0,0,0,.3); }
+      body.belt .pip-hit { font-size: 12px; }
+      body.belt .pip-hit.on { color: #e63b4e; text-shadow: 0 0 7px rgba(255,210,63,.95), 1px 1px 0 rgba(0,0,0,.3); }
+      body.belt .throw-btn .stone-ico { color: #ffd23f; text-shadow: 0 0 8px rgba(255,210,63,.95); }
+      body.belt .throw-btn.ready { background: #c2273f; animation-name: beltPulse; }
+      @keyframes beltPulse {
+        from { background: #c2273f; }
+        to { background: #e63b4e; }
+      }
       /* ---------- Controls ---------- */
       .controls {
         display: grid;
@@ -381,7 +398,7 @@
         <div class="progress" aria-hidden="true"><div class="fill" id="progressFill"></div></div>
 
         <div class="stage">
-          <canvas id="game" width="240" height="320" aria-label="Jogo do foguete: pegue as estrelas, as pedrinhas de fogo, o antídoto, as notas musicais do alien dançarino as estrelas douradas do show da fusão arco-íris e as estrelas do espaço, desvie das pedras, das bolhas, das navinhas, da gosma, dos raios de luz coloridos e das chaves alienígenas amarelas que perseguem o foguete na lua de Júpiter, cure as pessoas, esconda-se na nuvem, jogue asteroides nas chaves, abra o baú, pegue a chave do portal e destranque o portal para voltar ao espaço"></canvas>
+          <canvas id="game" width="240" height="320" aria-label="Jogo do foguete: pegue as estrelas, as pedrinhas de fogo, o antídoto, as notas musicais do alien dançarino as estrelas douradas do show da fusão arco-íris e as estrelas do espaço, desvie das pedras, das bolhas, das navinhas, da gosma, dos raios de luz coloridos e das chaves alienígenas amarelas que perseguem o foguete na lua de Júpiter, cure as pessoas, esconda-se na nuvem, jogue asteroides nas chaves, abra o baú, pegue a chave do portal e destranque o portal para voltar ao espaço, atravesse o cinturão de asteroides desviando das pedras rápidas e do vento solar, pegue energia e acerte o centro dos núcleos móveis com o botão ATIRAR para ganhar a nave Titânio"></canvas>
           <div class="overlay" id="overlay">
             <div>
               <p class="kicker" id="ovKicker">FOGUETE GAMER</p>
@@ -468,7 +485,8 @@
           { goal: 5,  fall: 60, boss: "earth" },
           { goal: 15, fall: 60, boss: "dance" },
           { goal: 10, fall: 56, boss: "show" },
-          { goal: 11, fall: 58, boss: "keys" }
+          { goal: 11, fall: 58, boss: "keys" },
+          { goal: 8,  fall: 118, boss: "belt" }
         ];
 
         var state = "menu"; // menu | playing | paused | celebrate | levelDone | gameOver | champion
@@ -522,6 +540,13 @@
         var showFused = false;  // a fusão já aconteceu nesta entrada
         var showIntroDone = false; // abertura já vista: tentar de novo pula o show longo
         var rayColorIdx = 0;    // cor/poder do próximo raio de luz
+        var cores = [], energyCells = [], bolts = [];
+        var targetsHit = 0;      // núcleos acertados no centro (até 8)
+        var shotsFired = 0, shotsHit = 0; // precisão do tiro na fase 10
+        var beltRockTimer = 0, cellTimer = 0, boltTimer = 0;
+        var windTimer = 6, windDir = 1, windPhase = 0, windTime = 0; // 0 calma, 1 aviso, 2 rajada
+        var skinUnlocked = false; // nave Titânio: recompensa por vencer a fase 10
+        var shieldReady = false;  // escudo da nave Titânio segura 1 pancada por fase
         var bannerTimer = 0, bannerLines = [];
         var celebrateTimer = 0;
         var throwCooldown = 0;
@@ -533,6 +558,8 @@
         function isDance() { return LEVELS[level].boss === "dance"; }
         function isShow() { return LEVELS[level].boss === "show"; }
         function isKeys() { return LEVELS[level].boss === "keys"; }
+        function isBelt() { return LEVELS[level].boss === "belt"; }
+        function maxLives() { return skinUnlocked ? 4 : 3; }
         /* fase 7 em 3 tempos: quanto mais notas, mais rápida a música */
         var DANCE_BPM = [80, 100, 120];
         var DANCE_FALL = [54, 70, 88];        // velocidade das notas descendo
@@ -540,6 +567,9 @@
         function danceStage() { return notesGot >= 10 ? 2 : (notesGot >= 5 ? 1 : 0); }
         function beatDur() { return 60 / DANCE_BPM[danceStage()]; }
         function bossPos() {
+          if (LEVELS[level].boss === "belt") {
+            return { x: W / 2, y: 92 };
+          }
           if (LEVELS[level].boss === "keys") {
             return { x: W / 2, y: 96 };
           }
@@ -606,6 +636,28 @@
           "......gggg......"
         ];
         var PAL = { r: "#e63b4e", w: "#f4f6ff", b: "#35a7e8", s: "#ffcf9e", k: "#17204d", o: "#ff8a3d", g: "#8b93ad" };
+        /* nave Titânio: a skin forte e robusta que se ganha vencendo a fase 10 */
+        var ROCKET_TITAN = [
+          ".........rr.........",
+          "........rrrr........",
+          ".......raaaar.......",
+          "......raaaaaar......",
+          ".....raawwwwaar.....",
+          ".....aaabbbbaaa.....",
+          "....aaaabskbaaaa....",
+          "....aaaabbbbaaaa....",
+          "c..daaaayyyyaaad..c.",
+          "c.ddaaaawwwwaaaadd.c",
+          "c.ddaaaawwwwaaaadd.c",
+          "coddaaayyyyyyaaddoc.",
+          ".ooddaaaaaaaaaaddoo.",
+          "ooo.ddaaaaaaaadd.ooo",
+          "ooo..ddaaaaaadd..ooo",
+          ".oo...ddaaaadd...oo.",
+          "......ddggggdd......",
+          ".......gggggg......."
+        ];
+        var PAL_TITAN = { r: "#e63b4e", a: "#5b7fa6", d: "#2b3a5e", w: "#f4f6ff", b: "#35c4e8", s: "#ffcf9e", k: "#17204d", o: "#ff8a3d", y: "#ffd23f", g: "#8b93ad", c: "#39405a" };
         var STAR = [
           "....y....",
           "....y....",
@@ -685,10 +737,32 @@
           ctx.rotate(rocket.tilt + rocket.spin);
           ctx.translate(-x, -y);
           if (rocket.invincible > 0 && Math.floor(time * 14) % 2 === 0) ctx.globalAlpha = baseAlpha * 0.35;
-          // outline pass: dark silhouette offset
-          drawSprite(ROCKET, { r: "#10163a", w: "#10163a", b: "#10163a", s: "#10163a", k: "#10163a", o: "#10163a", g: "#10163a" }, x, y + 2, 2);
-          drawSprite(ROCKET, PAL, x, y, 2);
+          if (skinUnlocked) {
+            // nave Titânio: maior, blindada e com canhões dos lados
+            var titanDark = {};
+            for (var tk in PAL_TITAN) titanDark[tk] = "#10163a";
+            drawSprite(ROCKET_TITAN, titanDark, x, y + 2, 2);
+            drawSprite(ROCKET_TITAN, PAL_TITAN, x, y, 2);
+          } else {
+            // outline pass: dark silhouette offset
+            drawSprite(ROCKET, { r: "#10163a", w: "#10163a", b: "#10163a", s: "#10163a", k: "#10163a", o: "#10163a", g: "#10163a" }, x, y + 2, 2);
+            drawSprite(ROCKET, PAL, x, y, 2);
+          }
           ctx.restore();
+          // escudo da nave Titânio: anel brilhando enquanto segura uma pancada
+          if (skinUnlocked && shieldReady && state !== "menu") {
+            ctx.globalAlpha = baseAlpha * (0.55 + Math.sin(time * 5) * 0.2);
+            ctx.strokeStyle = "#35c4e8";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(x, y, 29 + Math.sin(time * 5) * 2, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.globalAlpha = baseAlpha * 0.16;
+            ctx.fillStyle = "#35c4e8";
+            ctx.beginPath();
+            ctx.arc(x, y, 29, 0, Math.PI * 2);
+            ctx.fill();
+          }
           ctx.globalAlpha = 1;
         }
 
@@ -2213,7 +2287,152 @@
           }
         }
 
+        /* ---------- fase 10: cinturão de asteroides ---------- */
+        var beltFarRocks = [];
+        for (var bri = 0; bri < 14; bri++) {
+          beltFarRocks.push({
+            x: Math.random() * W, y: Math.random() * H,
+            r: 5 + Math.random() * 10, v: 26 + Math.random() * 40,
+            seed: Math.random() * Math.PI * 2
+          });
+        }
+        function drawBeltBackground(dt) {
+          var grad = ctx.createLinearGradient(0, 0, 0, H);
+          grad.addColorStop(0, "#12082e");
+          grad.addColorStop(0.55, "#1d1450");
+          grad.addColorStop(1, "#2b0f3d");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, W, H);
+          // nebulosa avermelhada do cinturão
+          nebula.forEach(function (n) {
+            ctx.fillStyle = "rgba(230,59,78,0.14)";
+            for (var i = 0; i < 22; i++) {
+              var a = (i / 22) * Math.PI * 2;
+              var rr = n.r * (0.35 + ((i * 37) % 10) / 14);
+              ctx.fillRect(Math.round(n.x + Math.cos(a) * rr), Math.round(n.y + Math.sin(a) * rr * 0.62), 8, 6);
+            }
+          });
+          // estrelas passando depressa: sensação de velocidade
+          var speedMul = state === "playing" ? 2.1 : 0.4;
+          bgStars.forEach(function (st) {
+            st.y += st.v * speedMul * dt;
+            if (st.y > H + 8) { st.y = -8; st.x = Math.random() * W; }
+            ctx.globalAlpha = 0.5 + 0.4 * Math.sin(time * 3 + st.tw);
+            ctx.fillStyle = st.c;
+            ctx.fillRect(Math.round(st.x), Math.round(st.y), st.s, st.s + (state === "playing" ? 5 : 0));
+          });
+          ctx.globalAlpha = 1;
+          // asteroides longe, escuros, descendo dos lados
+          beltFarRocks.forEach(function (fr) {
+            if (state === "playing") fr.y += fr.v * dt;
+            if (fr.y > H + 24) { fr.y = -24; fr.x = Math.random() * W; }
+            ctx.fillStyle = "rgba(69,76,97,0.55)";
+            ctx.beginPath();
+            ctx.arc(fr.x, fr.y, fr.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "rgba(43,48,73,0.55)";
+            ctx.fillRect(fr.x - fr.r * 0.4, fr.y - fr.r * 0.3, fr.r * 0.5, fr.r * 0.5);
+          });
+          // aviso e rajada do vento solar: risquinhos atravessando a tela
+          if (isBelt() && state === "playing" && windPhase > 0) {
+            ctx.strokeStyle = windPhase === 1 ? "rgba(255,210,63,0.8)" : "rgba(168,216,255,0.85)";
+            ctx.lineWidth = 3;
+            for (var wl = 0; wl < 6; wl++) {
+              var wy = 70 + wl * 42 + Math.sin(time * 9 + wl * 2) * 5;
+              var wx = ((time * (windPhase === 1 ? 90 : 260) + wl * 67) % (W + 70)) - 35;
+              if (windDir < 0) wx = W - wx;
+              ctx.beginPath();
+              ctx.moveTo(wx, wy);
+              ctx.lineTo(wx + windDir * 26, wy);
+              ctx.lineTo(wx + windDir * 17, wy - 6);
+              ctx.moveTo(wx + windDir * 26, wy);
+              ctx.lineTo(wx + windDir * 17, wy + 6);
+              ctx.stroke();
+            }
+          }
+        }
+
+        function drawCore(c) {
+          // anel blindado girando em volta: o tiro tem que acertar bem no centro
+          ctx.save();
+          ctx.translate(c.x, c.y);
+          ctx.strokeStyle = "#8b93ad";
+          ctx.lineWidth = 6;
+          for (var seg = 0; seg < 3; seg++) {
+            var a0 = time * 2.6 + c.seed + seg * (Math.PI * 2 / 3);
+            ctx.beginPath();
+            ctx.arc(0, 0, 17, a0, a0 + 1.25);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = "#454c61";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, 21, 0, Math.PI * 2);
+          ctx.stroke();
+          // núcleo brilhando no meio (o alvo)
+          var pulse = 1 + Math.sin(time * 7 + c.seed) * 0.14;
+          ctx.fillStyle = "rgba(53,196,232,0.35)";
+          ctx.beginPath();
+          ctx.arc(0, 0, 14 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#35c4e8";
+          ctx.beginPath();
+          ctx.arc(0, 0, 9 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffd23f";
+          ctx.beginPath();
+          ctx.arc(0, 0, 5 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(-2, -2, 4, 4);
+          ctx.restore();
+        }
+
+        function drawEnergyCell(cell) {
+          var pulse = 1 + Math.sin(time * 7 + cell.seed) * 0.1;
+          ctx.save();
+          ctx.translate(cell.x, cell.y);
+          ctx.scale(pulse, pulse);
+          ctx.fillStyle = "rgba(53,196,232,0.30)";
+          ctx.beginPath();
+          ctx.arc(0, 0, 16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#2b3a5e";
+          ctx.fillRect(-7, -11, 14, 22);
+          ctx.strokeStyle = "#35c4e8";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(-7, -11, 14, 22);
+          ctx.fillStyle = "#35c4e8";
+          ctx.fillRect(-3, -14, 6, 3);
+          // raiozinho da energia
+          ctx.fillStyle = "#ffd23f";
+          ctx.beginPath();
+          ctx.moveTo(2, -8);
+          ctx.lineTo(-4, 1);
+          ctx.lineTo(0, 1);
+          ctx.lineTo(-2, 8);
+          ctx.lineTo(4, -1);
+          ctx.lineTo(0, -1);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        function drawBolt(b) {
+          ctx.fillStyle = "rgba(255,93,143,0.35)";
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ff5d8f";
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(b.x - 2, b.y - 2, 4, 4);
+        }
+
         function drawBackground(dt) {
+          if (isBelt()) { drawBeltBackground(dt); return; }
           if (isKeys()) { drawKeysBackground(dt); return; }
           if (isShow()) { drawShowBackground(dt); return; }
           if (isDance()) { drawDanceBackground(dt); return; }
@@ -2357,6 +2576,22 @@
         function sndFaster() {
           [659, 784, 988, 1318].forEach(function (f, i) { tone(f, 0.14, "square", 0.045, i * 0.08); });
         }
+        function sndLaser() { tone(1568, 0.16, "square", 0.045, 0, 392); }
+        function sndCoreHit() {
+          tone(220, 0.24, "triangle", 0.11, 0, 70);
+          [1046, 1318, 1568].forEach(function (f, i) { tone(f, 0.13, "square", 0.05, 0.05 + i * 0.07); });
+        }
+        function sndDeflect() { tone(2093, 0.1, "square", 0.04, 0, 2637); }
+        function sndWindWarn() { tone(880, 0.14, "triangle", 0.07); tone(880, 0.14, "triangle", 0.07, 0.2); }
+        function sndShield() {
+          tone(1175, 0.16, "sine", 0.09, 0, 1760);
+          tone(1760, 0.2, "sine", 0.07, 0.1);
+        }
+        function sndSkin() {
+          [523, 659, 784, 1046, 784, 1046, 1318, 1568].forEach(function (f, i) {
+            tone(f, 0.18, "square", 0.055, i * 0.13);
+          });
+        }
 
         function toggleSound() {
           ensureAudio();
@@ -2373,7 +2608,7 @@
           scoreEl.textContent = score;
           phaseEl.textContent = "FASE " + (level + 1);
           var h = "";
-          for (var i = 0; i < 3; i++) h += i < lives ? "♥" : '<span class="off">♥</span>';
+          for (var i = 0; i < maxLives(); i++) h += i < lives ? "♥" : '<span class="off">♥</span>';
           heartsEl.innerHTML = h;
           var goal = LEVELS[level].goal;
           fillEl.style.width = Math.min(100, (gotThisLevel / goal) * 100) + "%";
@@ -2384,7 +2619,23 @@
           document.body.classList.toggle("dance", isDance());
           document.body.classList.toggle("show", isShow());
           document.body.classList.toggle("keys", isKeys());
-          if (boss && isKeys()) {
+          document.body.classList.toggle("belt", isBelt());
+          if (boss && isBelt()) {
+            invLblEl.textContent = "ENERGIA";
+            hitLblEl.textContent = "ALVOS " + targetsHit + "/" + LEVELS[level].goal;
+            throwTxtEl.textContent = "ATIRAR";
+            throwIcoEl.textContent = "◎";
+            throwBtn.setAttribute("aria-label", "Atirar no centro do núcleo");
+            throwInfoEl.setAttribute("aria-label", "Energia dos tiros e núcleos acertados " + targetsHit + " de " + LEVELS[level].goal);
+            var enPips = "";
+            for (var ep = 0; ep < 6; ep++) enPips += '<span class="pip-stone' + (ep < inventory ? " on" : "") + '">⚡</span>';
+            invPipsEl.innerHTML = enPips;
+            var tgtPips = "";
+            for (var gp = 0; gp < LEVELS[level].goal; gp++) tgtPips += '<span class="pip-hit' + (gp < targetsHit ? " on" : "") + '">◎</span>';
+            hitPipsEl.innerHTML = tgtPips;
+            throwBtn.classList.toggle("ready", inventory > 0 && state === "playing");
+            hintEl.innerHTML = "MIRE BEM NO CENTRO DO NÚCLEO ◎<br />DESVIE DAS PEDRAS E DO VENTO!";
+          } else if (boss && isKeys()) {
             invLblEl.textContent = "ASTEROIDES";
             var questLbl = ["CHAVES " + keysDefeated + "/3", "ABRA O BAÚ!", "CHAVE DO PORTAL", "ABRA O PORTAL!", "ESTRELAS " + spaceStarsGot + "/5"][keyQuest];
             hitLblEl.textContent = questLbl;
@@ -2485,6 +2736,11 @@
           notes = [];
           showStars = []; lightRays = [];
           alienKeys = []; asteroids = []; spaceStars = [];
+          cores = []; energyCells = []; bolts = [];
+          targetsHit = 0; shotsFired = 0; shotsHit = 0;
+          beltRockTimer = 0.9; cellTimer = 0.6; boltTimer = 2.4;
+          windTimer = 6.5; windPhase = 0; windTime = 0; windDir = 1;
+          shieldReady = skinUnlocked;
           chestObj = null; portalKeyObj = null; keyPortalObj = null;
           keyQuest = 0; keysDefeated = 0; spaceStarsGot = 0;
           hasChestKey = false; hasPortalKey = false;
@@ -2511,6 +2767,10 @@
             clouds.push({ x: 74, y: 96, vy: 44, vx: 7, targetY: 210, phase: "down", hover: 3.4, alpha: 1 });
           }
           throwCooldown = 0;
+          if (isBelt()) {
+            inventory = 4; // começa com energia para 4 tiros
+            spawnCore(0); spawnCore(1); spawnCore(2);
+          }
           if (isKeys()) {
             // as chaves amarelas já vêm atrás do foguete, na lua de Júpiter
             alienKeys.push(makeAlienKey(-26, 252));
@@ -2525,7 +2785,7 @@
         function startLevel(lv) {
           level = lv;
           gotThisLevel = 0;
-          lives = 3;
+          lives = maxLives();
           scoreAtLevelStart = score;
           resetField();
           state = "playing";
@@ -2534,6 +2794,7 @@
           else if (LEVELS[lv].boss === "earth") { bannerLines = ["ALARME!", "A TERRA PRECISA DE AJUDA"]; bannerTimer = 3.2; sndAlarm(); }
           else if (LEVELS[lv].boss === "dance") { bannerLines = ["♪ DEVAGAR ♪", "PEGUE AS NOTAS!"]; bannerTimer = 2.0; }
           else if (LEVELS[lv].boss === "keys") { bannerLines = ["POUSAMOS NA LUA", "DE JÚPITER!"]; bannerTimer = 2.8; sndKeyJingle(); }
+          else if (LEVELS[lv].boss === "belt") { bannerLines = ["DESAFIO MÁXIMO!", "MIRE NO CENTRO ◎"]; bannerTimer = 2.8; sndWindWarn(); }
           else bannerTimer = 0;
           hideOverlay();
           updatePauseIcon();
@@ -2543,6 +2804,7 @@
         function startGame() {
           score = 0;
           showIntroDone = false;
+          /* a nave Titânio conquistada continua valendo nas próximas fases */
           startLevel(0);
         }
 
@@ -2552,11 +2814,12 @@
           burst(rocket.x, rocket.y - 30, 46, ["#ffd23f", "#ff8a3d", "#35a7e8", "#7ee0c3", "#ffc7e3"]);
           if (level >= LEVELS.length - 1) {
             state = "champion";
+            var precisao = shotsFired > 0 ? Math.round(shotsHit / shotsFired * 100) : 100;
             showOverlay({
-              kicker: "FOGUETE GAMER",
+              kicker: "NOVA SKIN DESBLOQUEADA!",
               emoji: "★",
               title: "CAMPEÃO!",
-              msg: "VOCÊ FUGIU DAS<br />CHAVES AMARELAS!<br />DE VOLTA AO ESPAÇO!<br />TE VEJO NA FASE 100!<br />★ " + score + " ESTRELAS",
+              msg: "VOCÊ GANHOU A<br />NAVE TITÂNIO!<br />MAIS FORTE E ROBUSTA:<br />ESCUDO + 1 CORAÇÃO ♥<br />PARA AS PRÓXIMAS FASES!<br />PRECISÃO: " + precisao + "%<br />★ " + score + " ESTRELAS",
               button: "▶ JOGAR DE NOVO"
             });
           } else if (level === 2) {
@@ -2582,6 +2845,14 @@
               title: "MUITO BEM!",
               msg: "ALARME NA TERRA!<br />CURE AS PESSOAS!",
               button: "▶ FASE 6"
+            });
+          } else if (level === 8) {
+            showOverlay({
+              kicker: "DE VOLTA AO ESPAÇO!",
+              emoji: "★★★",
+              title: "MUITO BEM!",
+              msg: "FASE 10: DESAFIO!<br />CINTURÃO DE ASTEROIDES!<br />MIRE NO CENTRO ◎<br />E GANHE UMA NOVA NAVE!",
+              button: "▶ FASE 10"
             });
           } else if (level === 7) {
             showOverlay({
@@ -2684,6 +2955,17 @@
 
         /* ---------- boss: pedrinhas, cócegas e amizade ---------- */
         function hurtRocket(x, y, colors) {
+          /* escudo da nave Titânio: segura uma pancada por fase sem perder coração */
+          if (skinUnlocked && shieldReady && state === "playing") {
+            shieldReady = false;
+            rocket.invincible = 1.6;
+            shake = 3;
+            sndShield();
+            burst(rocket.x, rocket.y, 26, ["#35c4e8", "#a8d8ff", "#ffffff", "#ffd23f"]);
+            floater(rocket.x, rocket.y - 38, "ESCUDO! ◎", "#35c4e8");
+            updateHUD();
+            return false;
+          }
           lives -= 1;
           rocket.invincible = 1.6;
           rocket.spin = Math.PI * 2;
@@ -2699,6 +2981,7 @@
         function throwStone() {
           if (state !== "playing" || !isBoss() || isDance() || isShow()) return;
           ensureAudio();
+          if (isBelt()) { throwLaser(); return; }
           if (isKeys()) { throwAsteroid(); return; }
           if (isEarth()) { throwAntidote(); return; }
           if (inventory <= 0) {
@@ -2760,10 +3043,19 @@
 
         function startCelebrate() {
           state = "celebrate";
-          celebrateTimer = isKeys() ? 4.2 : (isShow() ? 4.6 : (isDance() ? 4.0 : (isEarth() ? 3.4 : 2.8)));
+          celebrateTimer = isBelt() ? 4.8 : (isKeys() ? 4.2 : (isShow() ? 4.6 : (isDance() ? 4.0 : (isEarth() ? 3.4 : 2.8))));
           bossFriend = true;
           dizzyTimer = 0;
-          if (isKeys()) {
+          if (isBelt()) {
+            cores = []; energyCells = []; bolts = []; shots = []; rocks = [];
+            /* recompensa: a nave se transforma na Titânio, forte e robusta */
+            skinUnlocked = true;
+            shieldReady = true;
+            lives = Math.min(maxLives(), lives + 1);
+            sndSkin();
+            burst(rocket.x, rocket.y, 60, ["#35c4e8", "#ffd23f", "#e63b4e", "#a8d8ff", "#ffffff"]);
+            shake = Math.max(shake, 3);
+          } else if (isKeys()) {
             asteroids = []; spaceStars = []; shots = [];
             sndKeyJingle();
           } else if (isShow()) {
@@ -2791,7 +3083,7 @@
             burst(40, 90, 26, ["#ff5d8f", "#ffd23f", "#35c4e8", "#7ee0c3"]);
             burst(W - 40, 90, 26, ["#ff5d8f", "#ffd23f", "#35c4e8", "#7ee0c3"]);
           }
-          floater(p.x, p.y + (isDance() ? 62 : 44), isKeys() ? "FUGIMOS! ★" : (isShow() ? "HA HA HA!" : (isDance() ? "FESTA DA DANÇA! ♪" : (isEarth() ? "OBRIGADO! ♥" : "AMIGO! ♥"))), "#ff7d9c");
+          floater(p.x, p.y + (isDance() ? 62 : 44), isBelt() ? "NAVE TITÂNIO! ★" : (isKeys() ? "FUGIMOS! ★" : (isShow() ? "HA HA HA!" : (isDance() ? "FESTA DA DANÇA! ♪" : (isEarth() ? "OBRIGADO! ♥" : "AMIGO! ♥")))), "#ff7d9c");
           updateHUD();
         }
 
@@ -3068,6 +3360,196 @@
           }
         }
 
+
+        /* ---------- fase 10: cinturão, núcleos e tiro de precisão ---------- */
+        var CORE_SLOTS = [
+          { x: 46, y: 66, amp: 24 },
+          { x: 120, y: 98, amp: 32 },
+          { x: 194, y: 66, amp: 24 }
+        ];
+        function spawnCore(slot) {
+          var sl = CORE_SLOTS[slot];
+          cores.push({
+            slot: slot, baseX: sl.x, baseY: sl.y, amp: sl.amp,
+            x: sl.x, y: sl.y,
+            phase: Math.random() * Math.PI * 2,
+            seed: Math.random() * Math.PI * 2
+          });
+        }
+        function spawnBeltRock() {
+          var r = 10 + Math.random() * 7;
+          var craters = [];
+          for (var i = 0; i < 3; i++) {
+            craters.push([
+              Math.round((Math.random() - 0.5) * r * 1.1 / 2) * 2,
+              Math.round((Math.random() - 0.5) * r * 1.1 / 2) * 2,
+              4
+            ]);
+          }
+          rocks.push({
+            x: 20 + Math.random() * (W - 40), y: -22, r: r,
+            /* pedras rápidas e atravessadas: tem que ter destreza para desviar */
+            vx: (Math.random() - 0.5) * 76,
+            vy: 104 + Math.random() * 46 + targetsHit * 3,
+            seed: Math.random() * Math.PI * 2, craters: craters
+          });
+        }
+        function spawnEnergyCell() {
+          energyCells.push({
+            x: 26 + Math.random() * (W - 52), y: -16,
+            vy: 58 + Math.random() * 16,
+            seed: Math.random() * Math.PI * 2
+          });
+        }
+        function spawnBolt() {
+          if (!cores.length) return;
+          var c = cores[Math.floor(Math.random() * cores.length)];
+          var tx = rocket.x + (Math.random() - 0.5) * 60;
+          var dx = tx - c.x, dy = rocket.y - c.y;
+          var dist = Math.sqrt(dx * dx + dy * dy) || 1;
+          var speed = 112 + targetsHit * 4;
+          bolts.push({ x: c.x, y: c.y + 14, vx: dx / dist * speed, vy: dy / dist * speed });
+          tone(1318, 0.14, "sine", 0.04, 0, 659);
+        }
+        function throwLaser() {
+          if (inventory <= 0) {
+            tone(330, 0.12, "triangle", 0.07);
+            floater(rocket.x, rocket.y - 38, "SEM ENERGIA ⚡", "#ffc7e3");
+            return;
+          }
+          if (throwCooldown > 0) return;
+          throwCooldown = 0.32;
+          inventory -= 1;
+          shotsFired += 1;
+          /* tiro reto, sem mira automática: vale a posição da nave e a hora de atirar */
+          shots.push({ x: rocket.x, y: rocket.y - 24, vy: -365, kind: "laser", seed: Math.random() * Math.PI * 2 });
+          sndLaser();
+          burst(rocket.x, rocket.y - 26, 6, ["#ffd23f", "#35c4e8", "#ffffff"]);
+          updateHUD();
+        }
+        function hitCore(c) {
+          targetsHit += 1;
+          shotsHit += 1;
+          gotThisLevel = targetsHit;
+          score += 3;
+          sndCoreHit();
+          burst(c.x, c.y, 38, ["#35c4e8", "#ffd23f", "#e63b4e", "#ffffff"]);
+          floater(c.x, c.y + 34, "ACERTOU! ◎ " + targetsHit + "/" + LEVELS[level].goal, "#ffd23f");
+          shake = Math.max(shake, 2.5);
+          if (targetsHit >= LEVELS[level].goal) { updateHUD(); startCelebrate(); return; }
+          if (targetsHit % 3 === 0) {
+            bannerLines = ["MAIS RÁPIDO!", "CUIDADO!"];
+            bannerTimer = 1.6;
+            sndFaster();
+          }
+          spawnCore(c.slot);
+          updateHUD();
+        }
+        function updateBeltEntities(dt) {
+          var i;
+          /* núcleos balançando de um lado para o outro, cada vez mais rápido */
+          var coreSpeed = 1.15 + targetsHit * 0.13;
+          cores.forEach(function (c) {
+            c.phase += dt * coreSpeed;
+            c.x = c.baseX + Math.sin(c.phase) * c.amp;
+            c.y = c.baseY + Math.sin(time * 1.7 + c.seed) * 6;
+          });
+          /* vento solar: avisa, depois empurra a nave de lado */
+          if (windPhase === 0) {
+            windTimer -= dt;
+            if (windTimer <= 0) {
+              windPhase = 1; windTime = 0.9;
+              windDir = Math.random() < 0.5 ? -1 : 1;
+              sndWindWarn();
+              floater(W / 2, 150, windDir > 0 ? "VENTO SOLAR →" : "← VENTO SOLAR", "#ffd23f");
+            }
+          } else if (windPhase === 1) {
+            windTime -= dt;
+            if (windTime <= 0) { windPhase = 2; windTime = 1.5; }
+          } else {
+            windTime -= dt;
+            rocket.x = Math.max(20, Math.min(W - 20, rocket.x + windDir * (52 + targetsHit * 2) * dt));
+            if (windTime <= 0) {
+              windPhase = 0;
+              windTimer = Math.max(4.2, 6.5 - targetsHit * 0.25);
+            }
+          }
+          /* energia para os tiros */
+          for (i = energyCells.length - 1; i >= 0; i--) {
+            var cell = energyCells[i];
+            cell.y += cell.vy * dt;
+            cell.x += Math.sin(time * 2.2 + cell.seed) * 10 * dt;
+            var cx = cell.x - rocket.x, cy = cell.y - rocket.y;
+            if (inventory < 6 && cx * cx + cy * cy < 26 * 26) {
+              energyCells.splice(i, 1);
+              inventory = Math.min(6, inventory + 2);
+              sndStone();
+              floater(rocket.x, rocket.y - 38, "+2 ENERGIA ⚡", "#35c4e8");
+              burst(cell.x, cell.y, 14, ["#35c4e8", "#ffd23f", "#ffffff"]);
+              updateHUD();
+              continue;
+            }
+            if (cell.y > H + 20) energyCells.splice(i, 1);
+          }
+          /* tiros retos: só acerta se pegar bem no centro do núcleo */
+          for (i = shots.length - 1; i >= 0; i--) {
+            var sh = shots[i];
+            var prevY = sh.y;
+            sh.y += sh.vy * dt;
+            if (Math.random() < dt * 50) {
+              particles.push({
+                x: sh.x + (Math.random() - 0.5) * 5, y: sh.y + 8,
+                vx: (Math.random() - 0.5) * 14, vy: 30 + Math.random() * 20,
+                life: 0.3, t: 0, s: 2, c: Math.random() < 0.5 ? "#ffd23f" : "#35c4e8"
+              });
+            }
+            var consumed = false;
+            for (var ci = cores.length - 1; ci >= 0; ci--) {
+              var c = cores[ci];
+              /* o acerto é julgado quando o tiro cruza a altura do núcleo:
+                 vale o quanto ele passou perto do centro */
+              if (!(prevY > c.y && sh.y <= c.y)) continue;
+              var dx = Math.abs(sh.x - c.x);
+              var hitR = skinUnlocked ? 16 : 13;
+              if (dx < hitR) {
+                cores.splice(ci, 1);
+                consumed = true;
+                hitCore(c);
+                break;
+              }
+              if (dx < 23) {
+                /* bateu no anel blindado: quase! tem que ser no centro */
+                consumed = true;
+                sndDeflect();
+                burst(sh.x, c.y, 12, ["#a9b2c6", "#ffd23f", "#ffffff"]);
+                floater(c.x, c.y + 34, "QUASE! NO CENTRO ◎", "#ffc7e3");
+                break;
+              }
+            }
+            if (consumed) {
+              shots.splice(i, 1);
+              if (state !== "playing") return;
+              continue;
+            }
+            if (sh.y < -18) {
+              shots.splice(i, 1);
+              floater(sh.x, 34, "ERROU!", "#a8d8ff");
+            }
+          }
+          /* bolinhas de energia que os núcleos jogam: desviar! */
+          for (i = bolts.length - 1; i >= 0; i--) {
+            var b = bolts[i];
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+            var bx = b.x - rocket.x, by = b.y - rocket.y;
+            if (rocket.invincible <= 0 && bx * bx + by * by < 17 * 17) {
+              bolts.splice(i, 1);
+              if (hurtRocket(b.x, b.y, ["#ff5d8f", "#ffd23f", "#ffffff"])) return;
+              continue;
+            }
+            if (b.y > H + 22 || b.x < -26 || b.x > W + 26) bolts.splice(i, 1);
+          }
+        }
 
         /* ---------- fase 9: perseguição das chaves amarelas ---------- */
         function makeAlienKey(x, y) {
@@ -3527,7 +4009,16 @@
 
           if (state === "celebrate") {
             celebrateTimer -= dt;
-            if (isKeys()) {
+            if (isBelt()) {
+              if (Math.random() < dt * 34) {
+                particles.push({
+                  x: Math.random() * W, y: -6,
+                  vx: (Math.random() - 0.5) * 26, vy: 36 + Math.random() * 38,
+                  life: 1.8, t: 0, s: 3,
+                  c: ["#35c4e8", "#ffd23f", "#e63b4e", "#a8d8ff", "#ffffff"][Math.floor(Math.random() * 5)]
+                });
+              }
+            } else if (isKeys()) {
               alienKeys.forEach(function (k, idx) {
                 var tx = 44 + idx * 52, ty = 196 + (idx % 2) * 30;
                 k.x += (tx - k.x) * Math.min(1, dt * 2);
@@ -3631,14 +4122,14 @@
           if (rocket.spin > 0) rocket.spin = Math.max(0, rocket.spin - dt * 7);
 
           /* movement */
-          var SPEED = 168;
+          var SPEED = isBelt() ? 196 : 168;
           var ax = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
           var ay = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
           if (dragTarget) {
             var dx = dragTarget.x - rocket.x, dy = dragTarget.y - rocket.y;
             rocket.vx = dx * 9; rocket.vy = dy * 9;
             var sp = Math.sqrt(rocket.vx * rocket.vx + rocket.vy * rocket.vy);
-            var maxSp = 340;
+            var maxSp = isBelt() ? 392 : 340;
             if (sp > maxSp) { rocket.vx *= maxSp / sp; rocket.vy *= maxSp / sp; }
           } else {
             rocket.vx += (ax * SPEED - rocket.vx) * Math.min(1, dt * 11);
@@ -3647,9 +4138,9 @@
           rocket.x += rocket.vx * dt;
           rocket.y += rocket.vy * dt;
           rocket.x = Math.max(20, Math.min(W - 20, rocket.x));
-          var minRocketY = isKeys() ? 92
+          var minRocketY = isBelt() ? 132 : (isKeys() ? 92
             : (isShow() ? (showTime < SHOW_BORN_AT ? 212 : 152)
-            : (isDance() ? 140 : (isEarth() ? 104 : (isBoss() ? 118 : 34))));
+            : (isDance() ? 140 : (isEarth() ? 104 : (isBoss() ? 118 : 34)))));
           rocket.y = Math.max(minRocketY, Math.min(isKeys() ? 264 : (isEarth() ? 264 : (isShow() ? 284 : H - 30)), rocket.y));
           var targetTilt = Math.max(-0.32, Math.min(0.32, rocket.vx * 0.0016));
           rocket.tilt += (targetTilt - rocket.tilt) * Math.min(1, dt * 10);
@@ -3665,7 +4156,23 @@
 
           /* spawning */
           var cfg = LEVELS[level];
-          if (cfg.boss === "keys") {
+          if (cfg.boss === "belt") {
+            beltRockTimer -= dt;
+            if (beltRockTimer <= 0) {
+              spawnBeltRock();
+              beltRockTimer = Math.max(0.52, 0.92 - targetsHit * 0.05) * (0.8 + Math.random() * 0.45);
+            }
+            cellTimer -= dt;
+            if (cellTimer <= 0) {
+              if (energyCells.length < 2 && inventory < 6) spawnEnergyCell();
+              cellTimer = inventory <= 1 ? 0.8 : 1.6;
+            }
+            boltTimer -= dt;
+            if (boltTimer <= 0) {
+              if (bolts.length < 4) spawnBolt();
+              boltTimer = Math.max(1.5, 2.4 - targetsHit * 0.11);
+            }
+          } else if (cfg.boss === "keys") {
             asteroidTimer -= dt;
             if (asteroidTimer <= 0) {
               if (asteroids.length < 3 && inventory < 3) spawnAsteroid();
@@ -3750,7 +4257,7 @@
             if (starTimer <= 0) { spawnStar(); starTimer = cfg.starEvery * (0.75 + Math.random() * 0.6); }
             if (rockTimer <= 0) { spawnRock(); rockTimer = cfg.rockEvery * (0.8 + Math.random() * 0.55); }
           }
-          if (lives < 3 && Math.random() < dt * 0.055 && !stars.some(function (s) { return s.heart; })) spawnHeart();
+          if (lives < maxLives() && Math.random() < dt * 0.055 && !stars.some(function (s) { return s.heart; })) spawnHeart();
 
           /* entities */
           var i, s, r;
@@ -3763,7 +4270,7 @@
             if (ddx * ddx + ddy * ddy < rr * rr) {
               stars.splice(i, 1);
               if (s.heart) {
-                lives = Math.min(3, lives + 1);
+                lives = Math.min(maxLives(), lives + 1);
                 sndHeart();
                 floater(rocket.x, rocket.y - 30, "+♥", "#ff7d9c");
                 burst(s.x, s.y, 14, ["#ff7d9c", "#ffc7e3", "#ffffff"]);
@@ -3785,7 +4292,9 @@
           for (i = rocks.length - 1; i >= 0; i--) {
             r = rocks[i];
             r.y += r.vy * dt;
-            r.x += Math.sin(time * 1.6 + r.seed) * 7 * dt;
+            r.x += ((r.vx || 0) + Math.sin(time * 1.6 + r.seed) * 7) * dt;
+            if (r.x < 14) r.x = 14;
+            if (r.x > W - 14) r.x = W - 14;
             var rx = r.x - rocket.x, ry = r.y - rocket.y;
             var hitR = r.r + 13;
             if (rocket.invincible <= 0 && rx * rx + ry * ry < hitR * hitR) {
@@ -3797,6 +4306,7 @@
           }
 
           if (!cfg.boss) return;
+          if (cfg.boss === "belt") { updateBeltEntities(dt); return; }
           if (cfg.boss === "keys") { updateKeysEntities(dt); return; }
           if (cfg.boss === "show") { updateShowEntities(dt); return; }
           if (cfg.boss === "dance") { updateDanceEntities(dt); return; }
@@ -3897,6 +4407,11 @@
             }
           }
           minis.forEach(drawMini);
+          if (isBelt() && state !== "menu") {
+            cores.forEach(drawCore);
+            energyCells.forEach(drawEnergyCell);
+            bolts.forEach(drawBolt);
+          }
           if (isKeys() && state !== "menu") {
             if (chestObj) drawChest(chestObj);
             if (portalKeyObj) drawPortalKeyCase(portalKeyObj);
@@ -3933,7 +4448,17 @@
           });
           rocks.forEach(drawRock);
           shots.forEach(function (sh) {
-            if (sh.kind === "antidote") drawAntidoteBottle(sh.x, sh.y, 1.15, sh.seed);
+            if (sh.kind === "laser") {
+              ctx.fillStyle = "rgba(53,196,232,0.45)";
+              ctx.fillRect(sh.x - 4, sh.y - 4, 8, 20);
+              ctx.fillStyle = "#35c4e8";
+              ctx.fillRect(sh.x - 2, sh.y - 7, 4, 22);
+              ctx.fillStyle = "#ffffff";
+              ctx.fillRect(sh.x - 1, sh.y - 9, 2, 18);
+              ctx.fillStyle = "#ffd23f";
+              ctx.fillRect(sh.x - 2, sh.y + 13, 4, 4);
+            }
+            else if (sh.kind === "antidote") drawAntidoteBottle(sh.x, sh.y, 1.15, sh.seed);
             else if (sh.kind === "asteroid") drawRock({ x: sh.x, y: sh.y, r: 12, seed: sh.seed, craters: sh.craters });
             else drawFireStone(sh.x, sh.y, 3, sh.seed);
           });
@@ -3976,6 +4501,9 @@
           }
           if (isKeys() && state === "celebrate") {
             drawShowBanner("DE VOLTA AO ESPAÇO!", 132);
+          }
+          if (isBelt() && state === "celebrate") {
+            drawShowBanner("NOVA SKIN: TITÂNIO!", 132);
           }
           if (bannerTimer > 0 && state === "playing") {
             ctx.globalAlpha = Math.min(1, bannerTimer);
