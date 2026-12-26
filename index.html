@@ -357,6 +357,34 @@
         from { background: #c2273f; }
         to { background: #e63b4e; }
       }
+      /* fase 10 fácil (depois do teleporte): verde calmo no lugar do vermelho do perigo */
+      body.belt-easy .progress .fill {
+        background: repeating-linear-gradient(90deg, #35c759 0 10px, #7ee0c3 10px 14px, #ffd23f 14px 18px);
+      }
+      body.belt-easy #phaseBox { background: #7ee0c3; color: #17204d; }
+      body.belt-easy .pip-hit.on { color: #1f9d63; }
+      body.belt-easy .throw-btn.ready { background: #1f9d63; animation-name: beltEasyPulse; }
+      @keyframes beltEasyPulse {
+        from { background: #1f9d63; }
+        to { background: #35c759; }
+      }
+      /* ---------- Fase 11: dentro da nave-mãe (antídoto e CURAR) ---------- */
+      body.mothership .progress .fill {
+        background: repeating-linear-gradient(90deg, #35c4e8 0 10px, #7ee0c3 10px 14px, #ff5d8f 14px 18px);
+      }
+      body.mothership .throw-info { padding: 7px 8px; }
+      body.mothership .throw-info .lbl { font-size: 7px; }
+      body.mothership .pip-stone { font-size: 15px; }
+      body.mothership .pip-stone.on { color: #35a7e8; text-shadow: 0 0 7px rgba(53,167,232,.95), 1px 1px 0 rgba(0,0,0,.3); }
+      body.mothership .pip-hit { font-size: 12px; }
+      body.mothership .pip-hit.on { color: #ff5d8f; }
+      body.mothership .throw-btn .stone-ico { color: #bfeaff; text-shadow: 0 0 8px rgba(53,167,232,.95); }
+      body.mothership .throw-btn.ready { background: #1f9d63; animation-name: curePulse; }
+      /* ---------- Fase 12: fuga da Terra (só um pouquinho mais normal) ---------- */
+      body.escape .progress .fill {
+        background: repeating-linear-gradient(90deg, #ff8a3d 0 10px, #ffd23f 10px 14px, #e63b4e 14px 18px);
+      }
+      body.escape #phaseBox { background: #ffb703; color: #17204d; }
       /* ---------- Controls ---------- */
       .controls {
         display: grid;
@@ -427,14 +455,14 @@
         <div class="progress" aria-hidden="true"><div class="fill" id="progressFill"></div></div>
 
         <div class="stage">
-          <canvas id="game" width="240" height="320" aria-label="Jogo do foguete: pegue as estrelas, as pedrinhas de fogo, o antídoto, as notas musicais do alien dançarino as estrelas douradas do show da fusão arco-íris e as estrelas do espaço, desvie das pedras, das bolhas, das navinhas, da gosma, dos raios de luz coloridos e das chaves alienígenas amarelas que perseguem o foguete na lua de Júpiter, cure as pessoas, esconda-se na nuvem, jogue asteroides nas chaves, abra o baú, pegue a chave do portal e destranque o portal para voltar ao espaço, atravesse o cinturão de asteroides desviando das pedras rápidas e do vento solar, pegue energia e acerte o centro dos núcleos móveis com o botão ATIRAR para ganhar a nave Titânio"></canvas>
+          <canvas id="game" width="240" height="320" aria-label="Jogo do foguete: pegue as estrelas, as pedrinhas de fogo, o antídoto, as notas musicais do alien dançarino as estrelas douradas do show da fusão arco-íris e as estrelas do espaço, desvie das pedras, das bolhas, das navinhas, da gosma, dos raios de luz coloridos e das chaves alienígenas amarelas que perseguem o foguete na lua de Júpiter, cure as pessoas, esconda-se na nuvem, jogue asteroides nas chaves, abra o baú, pegue a chave do portal e destranque o portal para voltar ao espaço, atravesse o cinturão de asteroides desviando das pedras rápidas e do vento solar, pegue energia e acerte o centro dos núcleos móveis com o botão ATIRAR para ganhar a nave Titânio; se perder todos os corações na fase 10 difícil, a nave é teleportada para a fase 10 fácil, com pedras mais devagar, sem vento solar e núcleos maiores e mais lentos, e vencendo a fácil também ganha a nave Titânio; na fase 11, dentro da nave-mãe, pegue os antídotos e aperte CURAR para salvar as pessoas que os aliens sequestraram e transformaram em alien de novo, desvie da gosma lenta dos guardas e fuja da nave-mãe; na fase 12, depois da animação de voltar para casa e da invasão com o robô alienígena gigante, fuja da Terra que vai explodir pilotando o foguete, desvie dos pedaços e pegue 8 estrelas para escapar para o espaço"></canvas>
           <div class="overlay" id="overlay">
             <div>
               <p class="kicker" id="ovKicker">FOGUETE GAMER</p>
               <h1 id="ovTitle">FOGUETE<br />DO LORENZO</h1>
               <p class="update-badge" id="updateBadge">
                 <span class="update-label">★ ATUALIZADO ★</span>
-                <span class="update-count" id="updateCount">10 FASES!</span>
+                <span class="update-count" id="updateCount">12 FASES!</span>
               </p>
               <div class="big-emoji" id="ovEmoji" hidden>★</div>
               <p class="msg" id="ovMsg" hidden></p>
@@ -521,14 +549,18 @@
           { goal: 15, fall: 60, boss: "dance" },
           { goal: 10, fall: 56, boss: "show" },
           { goal: 11, fall: 58, boss: "keys" },
-          { goal: 8,  fall: 118, boss: "belt" }
+          { goal: 8,  fall: 118, boss: "belt" },
+          { goal: 5,  fall: 60, boss: "mothership" },
+          /* fases 1-10: FÁCIL; fases 11-20: só um pouquinho mais normal que o fácil,
+             ainda um pouquinho fácil e bem vencível (30/40/50 ficam para depois) */
+          { goal: 8,  fall: 80, boss: "escape" }
         ];
         /* o selo da tela de início conta as fases sozinho:
            fase nova entra na lista e o número sobe na próxima atualização */
         updateCount.textContent = LEVELS.length + " FASES!";
         updateBadge.setAttribute("aria-label", "Jogo atualizado: agora são " + LEVELS.length + " fases");
 
-        var state = "menu"; // menu | playing | paused | celebrate | levelDone | gameOver | champion
+        var state = "menu"; // menu | cutscene | playing | paused | teleport | celebrate | levelDone | gameOver | champion
         var level = 0;
         var score = 0;
         var scoreAtLevelStart = 0;
@@ -541,7 +573,7 @@
         var rocket = { x: W / 2, y: 168, vx: 0, vy: 0, tilt: 0, invincible: 0, spin: 0 };
         var stars = [], rocks = [], particles = [], floaters = [];
         var bubbles = [], fireStones = [], shots = [], minis = [];
-        var antidotes = [], people = [], slimes = [], clouds = [], invaders = [];
+        var antidotes = [], people = [], slimes = [], clouds = [], invaders = [], guards = [];
         var notes = [];
         var showStars = [], lightRays = [];
         var alienKeys = [], asteroids = [], spaceStars = [];
@@ -586,7 +618,11 @@
         var windTimer = 6, windDir = 1, windPhase = 0, windTime = 0; // 0 calma, 1 aviso, 2 rajada
         var skinUnlocked = false; // nave Titânio: recompensa por vencer a fase 10
         var shieldReady = false;  // escudo da nave Titânio segura 1 pancada por fase
+        var beltEasy = false;     // fase 10 fácil: entra pelo teleporte ao perder os corações na difícil
+        var teleportTimer = 0;    // tempo do portal que leva para a fase 10 fácil
         var bannerTimer = 0, bannerLines = [];
+        var introTime = 0, introStage = 0;   // animação de abertura da fase 12
+        var escapeIntroDone = false;         // tentar de novo pula a animação longa
         var celebrateTimer = 0;
         var throwCooldown = 0;
         var keys = { left: false, right: false, up: false, down: false };
@@ -598,6 +634,10 @@
         function isShow() { return LEVELS[level].boss === "show"; }
         function isKeys() { return LEVELS[level].boss === "keys"; }
         function isBelt() { return LEVELS[level].boss === "belt"; }
+        function isBeltEasy() { return isBelt() && beltEasy; }
+        function isMothership() { return LEVELS[level].boss === "mothership"; }
+        function isEscape() { return LEVELS[level].boss === "escape"; }
+        function isCure() { return isEarth() || isMothership(); }
         function maxLives() { return skinUnlocked ? 4 : 3; }
         /* fase 7 em 3 tempos: quanto mais notas, mais rápida a música */
         var DANCE_BPM = [80, 100, 120];
@@ -606,6 +646,9 @@
         function danceStage() { return notesGot >= 10 ? 2 : (notesGot >= 5 ? 1 : 0); }
         function beatDur() { return 60 / DANCE_BPM[danceStage()]; }
         function bossPos() {
+          if (LEVELS[level].boss === "escape") {
+            return { x: W / 2, y: 92 };
+          }
           if (LEVELS[level].boss === "belt") {
             return { x: W / 2, y: 92 };
           }
@@ -618,7 +661,7 @@
           if (LEVELS[level].boss === "dance") {
             return { x: W / 2, y: 74 };
           }
-          if (LEVELS[level].boss === "earth") {
+          if (LEVELS[level].boss === "earth" || LEVELS[level].boss === "mothership") {
             return { x: W / 2, y: 52 };
           }
           if (LEVELS[level].boss === "mother") {
@@ -1983,6 +2026,21 @@
           var bob = Math.sin(time * 2.6 + p.seed) * 3;
           var x = p.x, y = p.y + bob;
           var infected = p.state === "infected";
+          if (infected && isMothership()) {
+            // cápsula de vidro onde os aliens guardaram a pessoa
+            ctx.fillStyle = "rgba(126,224,195,0.13)";
+            ctx.beginPath();
+            ctx.ellipse(x, y + 2, 24, 40, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = p.targeted ? "rgba(120,200,255,0.95)" : "rgba(126,224,195,0.8)";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.fillStyle = "#454c61";
+            ctx.fillRect(x - 14, y - 44, 28, 7);
+            ctx.fillRect(x - 14, y + 40, 28, 7);
+            ctx.fillStyle = Math.floor(time * 4 + p.seed) % 2 ? "#ff5d8f" : "#ffd23f";
+            ctx.fillRect(x - 3, y - 43, 6, 5);
+          }
           if (infected) {
             // bolha verdinha em volta da pessoa infectada
             ctx.fillStyle = "rgba(120,230,160,0.16)";
@@ -2144,6 +2202,107 @@
             ctx.textAlign = "center";
             ctx.fillText(label, lx + lw / 2, ly + 14);
           }
+        }
+
+        /* ---------- fase 11: dentro da nave-mãe ---------- */
+        function drawGuard(g) {
+          var bobY = g.y + Math.sin(time * 3 + g.seed) * 2;
+          // capacete de guarda
+          ctx.fillStyle = "#ffd23f";
+          ctx.beginPath();
+          ctx.arc(g.x, bobY - 14, 15, Math.PI, Math.PI * 2);
+          ctx.fill();
+          ctx.fillRect(g.x - 17, bobY - 15, 34, 4);
+          ctx.fillStyle = "#e63b4e";
+          ctx.fillRect(g.x - 3, bobY - 30, 6, 7);
+          // alien guarda (mesmo desenho do chefe, menorzinho)
+          drawSprite(ALIEN, ALIEN_PAL, g.x, bobY + 4, 2);
+          // colete e distintivo de guarda
+          ctx.fillStyle = "#3454a8";
+          ctx.fillRect(g.x - 13, bobY + 12, 26, 9);
+          ctx.fillStyle = "#ffd23f";
+          ctx.beginPath();
+          ctx.arc(g.x, bobY + 16, 4, 0, Math.PI * 2);
+          ctx.fill();
+          if (bossFriend) {
+            ctx.fillStyle = "#e63b4e";
+            ctx.font = "11px monospace";
+            ctx.textAlign = "center";
+            ctx.fillText("♥", g.x, bobY - 34 - Math.abs(Math.sin(time * 3 + g.seed)) * 3);
+          }
+        }
+
+        function drawMothershipBackground(dt) {
+          var grad = ctx.createLinearGradient(0, 0, 0, H);
+          grad.addColorStop(0, "#24104d");
+          grad.addColorStop(0.55, "#33135e");
+          grad.addColorStop(1, "#180a38");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, W, H);
+          // painéis de metal da parede
+          ctx.strokeStyle = "rgba(167,155,224,0.35)";
+          ctx.lineWidth = 2;
+          for (var px0 = 0; px0 <= W; px0 += 48) {
+            ctx.beginPath(); ctx.moveTo(px0, 0); ctx.lineTo(px0, 296); ctx.stroke();
+          }
+          for (var py0 = 44; py0 < 296; py0 += 52) {
+            ctx.beginPath(); ctx.moveTo(0, py0); ctx.lineTo(W, py0); ctx.stroke();
+          }
+          // parafusos nos painéis
+          ctx.fillStyle = "#8b93ad";
+          for (var bx = 6; bx < W; bx += 48) {
+            for (var by = 6; by < 296; by += 52) {
+              ctx.fillRect(bx, by, 3, 3);
+              ctx.fillRect(bx + 36, by, 3, 3);
+            }
+          }
+          // janelinhas redondas com o espaço lá fora
+          [[30, 76], [W - 30, 76], [30, 196], [W - 30, 196]].forEach(function (win) {
+            ctx.fillStyle = "#0a1030";
+            ctx.beginPath(); ctx.arc(win[0], win[1], 15, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#7ee0c3"; ctx.lineWidth = 3; ctx.stroke();
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(win[0] - 7, win[1] - 5, 2, 2);
+            ctx.fillRect(win[0] + 4, win[1] + 2, 2, 2);
+            ctx.fillStyle = "#ffd23f";
+            ctx.fillRect(win[0] + 1, win[1] - 9, 2, 2);
+          });
+          // porta de fuga no topo: abre quando todo mundo está curado
+          var open = bossFriend ? 1 : 0;
+          ctx.fillStyle = "#10163a";
+          ctx.fillRect(W / 2 - 34, 0, 68, 34);
+          ctx.fillStyle = open ? "#a8d8ff" : "#454c61";
+          ctx.fillRect(W / 2 - 34 - open * 26, 0, 32, 34);
+          ctx.fillRect(W / 2 + 2 + open * 26, 0, 32, 34);
+          if (open) {
+            ctx.fillStyle = "rgba(255,243,196,0.35)";
+            ctx.beginPath();
+            ctx.moveTo(W / 2 - 30, 34); ctx.lineTo(W / 2 + 30, 34);
+            ctx.lineTo(W / 2 + 52, 130); ctx.lineTo(W / 2 - 52, 130);
+            ctx.closePath(); ctx.fill();
+          }
+          ctx.strokeStyle = "#ffd23f"; ctx.lineWidth = 3;
+          ctx.strokeRect(W / 2 - 34, -3, 68, 37);
+          // luzinhas de aviso piscando nas paredes
+          var warnCols = ["#ff5d8f", "#ffd23f", "#35c4e8", "#7ee0c3"];
+          for (var li = 0; li < 6; li++) {
+            ctx.fillStyle = warnCols[(li + Math.floor(time * 2.5)) % 4];
+            ctx.fillRect(10 + li * 40, 38, 7, 5);
+          }
+          // canos no teto
+          ctx.fillStyle = "#454c61";
+          ctx.fillRect(0, 18, W / 2 - 40, 7);
+          ctx.fillRect(W / 2 + 40, 18, W / 2 - 40, 7);
+          ctx.fillStyle = "#35c4e8";
+          ctx.fillRect(0, 20, W / 2 - 40, 2);
+          ctx.fillRect(W / 2 + 40, 20, W / 2 - 40, 2);
+          // chão de metal com grade
+          ctx.fillStyle = "#2b3049";
+          ctx.fillRect(0, 296, W, H - 296);
+          ctx.fillStyle = "#7ee0c3";
+          ctx.fillRect(0, 296, W, 4);
+          ctx.fillStyle = "#454c61";
+          for (var gx = 8; gx < W; gx += 24) ctx.fillRect(gx, 306, 14, 4);
         }
 
         function drawEarthBackground(dt) {
@@ -2336,34 +2495,42 @@
           });
         }
         function drawBeltBackground(dt) {
+          var easy = isBeltEasy();
           var grad = ctx.createLinearGradient(0, 0, 0, H);
-          grad.addColorStop(0, "#12082e");
-          grad.addColorStop(0.55, "#1d1450");
-          grad.addColorStop(1, "#2b0f3d");
+          if (easy) {
+            /* fase 10 fácil: céu calmo, azul e verde, sem cara de perigo */
+            grad.addColorStop(0, "#08263d");
+            grad.addColorStop(0.55, "#103a5e");
+            grad.addColorStop(1, "#123d33");
+          } else {
+            grad.addColorStop(0, "#12082e");
+            grad.addColorStop(0.55, "#1d1450");
+            grad.addColorStop(1, "#2b0f3d");
+          }
           ctx.fillStyle = grad;
           ctx.fillRect(0, 0, W, H);
-          // nebulosa avermelhada do cinturão
+          // nebulosa do cinturão: vermelha na difícil, verdinha na fácil
           nebula.forEach(function (n) {
-            ctx.fillStyle = "rgba(230,59,78,0.14)";
+            ctx.fillStyle = easy ? "rgba(53,199,89,0.13)" : "rgba(230,59,78,0.14)";
             for (var i = 0; i < 22; i++) {
               var a = (i / 22) * Math.PI * 2;
               var rr = n.r * (0.35 + ((i * 37) % 10) / 14);
               ctx.fillRect(Math.round(n.x + Math.cos(a) * rr), Math.round(n.y + Math.sin(a) * rr * 0.62), 8, 6);
             }
           });
-          // estrelas passando depressa: sensação de velocidade
-          var speedMul = state === "playing" ? 2.1 : 0.4;
+          // estrelas passando depressa: sensação de velocidade (na fácil, bem mais devagar)
+          var speedMul = state === "playing" ? (easy ? 0.9 : 2.1) : 0.4;
           bgStars.forEach(function (st) {
             st.y += st.v * speedMul * dt;
             if (st.y > H + 8) { st.y = -8; st.x = Math.random() * W; }
             ctx.globalAlpha = 0.5 + 0.4 * Math.sin(time * 3 + st.tw);
             ctx.fillStyle = st.c;
-            ctx.fillRect(Math.round(st.x), Math.round(st.y), st.s, st.s + (state === "playing" ? 5 : 0));
+            ctx.fillRect(Math.round(st.x), Math.round(st.y), st.s, st.s + (state === "playing" && !easy ? 5 : 0));
           });
           ctx.globalAlpha = 1;
           // asteroides longe, escuros, descendo dos lados
           beltFarRocks.forEach(function (fr) {
-            if (state === "playing") fr.y += fr.v * dt;
+            if (state === "playing") fr.y += fr.v * (easy ? 0.45 : 1) * dt;
             if (fr.y > H + 24) { fr.y = -24; fr.x = Math.random() * W; }
             ctx.fillStyle = "rgba(69,76,97,0.55)";
             ctx.beginPath();
@@ -2372,8 +2539,8 @@
             ctx.fillStyle = "rgba(43,48,73,0.55)";
             ctx.fillRect(fr.x - fr.r * 0.4, fr.y - fr.r * 0.3, fr.r * 0.5, fr.r * 0.5);
           });
-          // aviso e rajada do vento solar: risquinhos atravessando a tela
-          if (isBelt() && state === "playing" && windPhase > 0) {
+          // aviso e rajada do vento solar: risquinhos atravessando a tela (na fácil não tem vento)
+          if (isBelt() && !easy && state === "playing" && windPhase > 0) {
             ctx.strokeStyle = windPhase === 1 ? "rgba(255,210,63,0.8)" : "rgba(168,216,255,0.85)";
             ctx.lineWidth = 3;
             for (var wl = 0; wl < 6; wl++) {
@@ -2393,12 +2560,15 @@
 
         function drawCore(c) {
           // anel blindado girando em volta: o tiro tem que acertar bem no centro
+          // na fase 10 fácil o núcleo é bem maior e o anel gira devagarinho
+          var easy = isBeltEasy();
           ctx.save();
           ctx.translate(c.x, c.y);
-          ctx.strokeStyle = "#8b93ad";
+          if (easy) ctx.scale(1.42, 1.42);
+          ctx.strokeStyle = easy ? "#7ee0c3" : "#8b93ad";
           ctx.lineWidth = 6;
           for (var seg = 0; seg < 3; seg++) {
-            var a0 = time * 2.6 + c.seed + seg * (Math.PI * 2 / 3);
+            var a0 = time * (easy ? 1.1 : 2.6) + c.seed + seg * (Math.PI * 2 / 3);
             ctx.beginPath();
             ctx.arc(0, 0, 17, a0, a0 + 1.25);
             ctx.stroke();
@@ -2470,7 +2640,482 @@
           ctx.fillRect(b.x - 2, b.y - 2, 4, 4);
         }
 
+
+        /* ---------- fase 12: animação em casa, robô gigante e fuga ---------- */
+        function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+        function lerp(a, b, t) { return a + (b - a) * t; }
+        function easeOut(t) { t = clamp01(t); return 1 - Math.pow(1 - t, 3); }
+
+        function drawHeroKid(x, feetY, walkPhase, flip, wave) {
+          ctx.save();
+          ctx.translate(x, feetY);
+          if (flip) ctx.scale(-1, 1);
+          var step = walkPhase ? Math.sin(walkPhase) * 6 : 0;
+          var bob = walkPhase ? Math.abs(Math.cos(walkPhase)) * 2 : Math.sin(time * 3) * 1;
+          ctx.translate(0, -bob);
+          // pernas e sapatos andando
+          ctx.fillStyle = "#3454a8";
+          ctx.fillRect(-7 + step * 0.6, -16, 6, 13);
+          ctx.fillRect(2 - step * 0.6, -16, 6, 13);
+          ctx.fillStyle = "#e63b4e";
+          ctx.fillRect(-9 + step, -4, 9, 4);
+          ctx.fillRect(1 - step, -4, 9, 4);
+          // camiseta
+          ctx.fillStyle = "#ffb703";
+          ctx.fillRect(-9, -32, 18, 17);
+          ctx.fillStyle = "#e63b4e";
+          ctx.fillRect(-9, -32, 18, 4);
+          ctx.font = "8px monospace";
+          ctx.textAlign = "center";
+          ctx.fillText("★", 0, -20);
+          // braços: balançando ao andar ou acenando para casa
+          ctx.fillStyle = "#ffcf9e";
+          if (wave) {
+            var wv = Math.sin(time * 11) * 4;
+            ctx.fillRect(8, -34, 5, 10);
+            ctx.fillRect(11 + wv * 0.4, -42 + wv * 0.3, 6, 7);
+            ctx.fillRect(-13, -30, 5, 12);
+          } else {
+            ctx.fillRect(-14, -30 - step * 0.5, 5, 13);
+            ctx.fillRect(9, -30 + step * 0.5, 5, 13);
+          }
+          // cabeça com cabelo e sorriso
+          ctx.fillStyle = "#ffcf9e";
+          ctx.fillRect(-8, -48, 16, 16);
+          ctx.fillStyle = "#3a2b1a";
+          ctx.fillRect(-8, -50, 16, 6);
+          ctx.fillRect(-8, -45, 3, 5);
+          ctx.fillStyle = "#17204d";
+          ctx.fillRect(-5, -41, 3, 3);
+          ctx.fillRect(3, -41, 3, 3);
+          ctx.fillRect(-3, -36, 7, 2);
+          ctx.fillStyle = "rgba(255,125,156,0.85)";
+          ctx.fillRect(-7, -38, 3, 3);
+          ctx.fillRect(5, -38, 3, 3);
+          ctx.restore();
+        }
+
+        function drawHomeHouse(cx, ground, lit) {
+          var w = 86, h = 62, x = cx - w / 2, top = ground - h;
+          ctx.fillStyle = "#ffe9a3";
+          ctx.fillRect(x, top, w, h);
+          ctx.strokeStyle = "rgba(91,58,43,0.5)";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x, top, w, h);
+          // telhado
+          ctx.fillStyle = "#c94f4f";
+          ctx.beginPath();
+          ctx.moveTo(x - 7, top + 3);
+          ctx.lineTo(cx, top - 30);
+          ctx.lineTo(x + w + 7, top + 3);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = "#8a2b35";
+          ctx.fillRect(x - 7, top, w + 14, 5);
+          // chaminé com fumacinha fofa
+          ctx.fillStyle = "#8b93ad";
+          ctx.fillRect(cx + 24, top - 26, 11, 20);
+          ctx.fillStyle = "rgba(255,255,255,0.75)";
+          for (var sm = 0; sm < 3; sm++) {
+            var sy = top - 32 - sm * 10 - (time * 9 + sm * 7) % 10;
+            ctx.beginPath();
+            ctx.arc(cx + 30 + Math.sin(time * 2 + sm * 2) * 3, sy, 4 + sm * 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          // janelas acesas
+          ctx.fillStyle = lit ? "#ffd23f" : "#a8d8ff";
+          ctx.fillRect(x + 10, top + 14, 16, 16);
+          ctx.fillRect(x + w - 26, top + 14, 16, 16);
+          ctx.strokeStyle = "#5b3a2b";
+          ctx.strokeRect(x + 10, top + 14, 16, 16);
+          ctx.strokeRect(x + w - 26, top + 14, 16, 16);
+          ctx.beginPath();
+          ctx.moveTo(x + 18, top + 14); ctx.lineTo(x + 18, top + 30);
+          ctx.moveTo(x + w - 18, top + 14); ctx.lineTo(x + w - 18, top + 30);
+          ctx.stroke();
+          // porta e coração de casa
+          ctx.fillStyle = "#5b3a2b";
+          ctx.fillRect(cx - 10, ground - 34, 20, 34);
+          ctx.fillStyle = "#ffd23f";
+          ctx.fillRect(cx + 5, ground - 18, 3, 3);
+          ctx.fillStyle = "#e63b4e";
+          ctx.font = "13px monospace";
+          ctx.textAlign = "center";
+          ctx.fillText("♥", cx, top + 22);
+        }
+
+        function drawGiantRobot(cx, ground, scale, stomping) {
+          ctx.save();
+          ctx.translate(cx, ground);
+          ctx.scale(scale, scale);
+          var stomp = stomping ? Math.sin(time * 5.2) : 0;
+          var bodyY = -104 + Math.abs(Math.sin(time * 5.2)) * (stomping ? 3 : 1);
+          // pernas gigantes pisando
+          ctx.fillStyle = "#39405a";
+          ctx.fillRect(-30, -52 + Math.max(0, stomp) * -7, 19, 46);
+          ctx.fillRect(12, -52 + Math.max(0, -stomp) * -7, 19, 46);
+          ctx.fillStyle = "#2b3049";
+          ctx.fillRect(-36, -8 + Math.max(0, stomp) * -7, 30, 9);
+          ctx.fillRect(7, -8 + Math.max(0, -stomp) * -7, 30, 9);
+          ctx.fillStyle = "#ffd23f";
+          ctx.fillRect(-36, -3 + Math.max(0, stomp) * -7, 30, 3);
+          ctx.fillRect(7, -3 + Math.max(0, -stomp) * -7, 30, 3);
+          // braços enormes balançando
+          var swing = Math.sin(time * 2.6) * 0.16;
+          [[-1, swing], [1, -swing]].forEach(function (arm) {
+            ctx.save();
+            ctx.translate(arm[0] * 36, bodyY + 8);
+            ctx.rotate(arm[0] * 0.22 + arm[1]);
+            ctx.fillStyle = "#5b7fa6";
+            ctx.fillRect(arm[0] > 0 ? 0 : -15, 0, 15, 52);
+            ctx.fillStyle = "#39405a";
+            ctx.fillRect(arm[0] > 0 ? -2 : -17, 50, 19, 15);
+            ctx.fillStyle = "#e63b4e";
+            ctx.fillRect(arm[0] > 0 ? 3 : -12, 55, 8, 5);
+            ctx.restore();
+          });
+          // corpo de metal
+          ctx.fillStyle = "#5b7fa6";
+          ctx.fillRect(-37, bodyY, 74, 58);
+          ctx.fillStyle = "#7d9cbd";
+          ctx.fillRect(-37, bodyY, 74, 10);
+          ctx.fillStyle = "#2b3a5e";
+          ctx.fillRect(-37, bodyY + 46, 74, 12);
+          ctx.strokeStyle = "#17204d";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(-37, bodyY, 74, 58);
+          // núcleo brilhando no peito
+          var pulse = 1 + Math.sin(time * 6) * 0.16;
+          ctx.fillStyle = "rgba(230,59,78,0.35)";
+          ctx.beginPath(); ctx.arc(0, bodyY + 27, 17 * pulse, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#e63b4e";
+          ctx.beginPath(); ctx.arc(0, bodyY + 27, 11 * pulse, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffd23f";
+          ctx.beginPath(); ctx.arc(0, bodyY + 27, 5, 0, Math.PI * 2); ctx.fill();
+          // ombreiras
+          ctx.fillStyle = "#8b4ad4";
+          ctx.fillRect(-47, bodyY - 4, 24, 16);
+          ctx.fillRect(23, bodyY - 4, 24, 16);
+          // cabeça alien dentro da cúpula de vidro
+          ctx.fillStyle = "#57d977";
+          ctx.beginPath();
+          ctx.ellipse(0, bodyY - 24, 21, 24, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#17204d";
+          ctx.beginPath();
+          ctx.ellipse(-8, bodyY - 27, 5, 8, 0.3, 0, Math.PI * 2);
+          ctx.ellipse(8, bodyY - 27, 5, 8, -0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = Math.floor(time * 4) % 2 ? "#ffd23f" : "#ff5d8f";
+          ctx.fillRect(-3, bodyY - 38, 6, 6);
+          ctx.fillStyle = "#7a2b4a";
+          ctx.fillRect(-7, bodyY - 13, 14, 3);
+          ctx.fillStyle = "rgba(150,220,250,0.34)";
+          ctx.beginPath();
+          ctx.arc(0, bodyY - 20, 30, Math.PI, Math.PI * 2);
+          ctx.lineTo(30, bodyY + 2);
+          ctx.lineTo(-30, bodyY + 2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = "rgba(190,235,255,0.9)";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          // anteninhas com luzes de aviso
+          ctx.strokeStyle = "#39405a";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(-18, bodyY - 44); ctx.lineTo(-27, bodyY - 62);
+          ctx.moveTo(18, bodyY - 44); ctx.lineTo(27, bodyY - 62);
+          ctx.stroke();
+          ctx.fillStyle = Math.floor(time * 5) % 2 ? "#ff3b3b" : "#ffd23f";
+          ctx.beginPath(); ctx.arc(-28, bodyY - 65, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(28, bodyY - 65, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        function drawLandedRocket(cx, baseY, flameAmt) {
+          // perninhas do pouso
+          ctx.strokeStyle = "#39405a";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(cx - 13, baseY - 18); ctx.lineTo(cx - 23, baseY);
+          ctx.moveTo(cx + 13, baseY - 18); ctx.lineTo(cx + 23, baseY);
+          ctx.stroke();
+          ctx.fillStyle = "#39405a";
+          ctx.fillRect(cx - 29, baseY - 3, 13, 4);
+          ctx.fillRect(cx + 16, baseY - 3, 13, 4);
+          if (flameAmt > 0) {
+            var fl = (16 + Math.sin(time * 32) * 5) * flameAmt;
+            ctx.fillStyle = "#ff8a3d";
+            ctx.beginPath();
+            ctx.moveTo(cx - 9, baseY - 12);
+            ctx.lineTo(cx + 9, baseY - 12);
+            ctx.lineTo(cx, baseY - 12 + fl);
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#ffd23f";
+            ctx.beginPath();
+            ctx.moveTo(cx - 5, baseY - 12);
+            ctx.lineTo(cx + 5, baseY - 12);
+            ctx.lineTo(cx, baseY - 12 + fl * 0.66);
+            ctx.closePath(); ctx.fill();
+          }
+          var cy = baseY - 36;
+          if (skinUnlocked) {
+            var dark = {};
+            for (var tk in PAL_TITAN) dark[tk] = "#10163a";
+            drawSprite(ROCKET_TITAN, dark, cx, cy + 3, 3);
+            drawSprite(ROCKET_TITAN, PAL_TITAN, cx, cy, 3);
+          } else {
+            drawSprite(ROCKET, { r: "#10163a", w: "#10163a", b: "#10163a", s: "#10163a", k: "#10163a", o: "#10163a", g: "#10163a" }, cx, cy + 3, 3);
+            drawSprite(ROCKET, PAL, cx, cy, 3);
+          }
+        }
+
+        function drawCaption(lines) {
+          ctx.save();
+          ctx.fillStyle = "rgba(10,16,48,0.88)";
+          ctx.fillRect(12, 10, W - 24, 54);
+          ctx.strokeStyle = "#ffd23f";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(12, 10, W - 24, 54);
+          ctx.textAlign = "center";
+          lines.forEach(function (line, li) {
+            var fs = line.length > 21 ? 9 : (line.length > 16 ? 11 : 13);
+            ctx.font = fs + "px 'Press Start 2P', monospace";
+            ctx.fillStyle = li === 0 ? "#ffffff" : "#ffd23f";
+            ctx.fillText(line, W / 2, li === 0 ? 32 : 54);
+          });
+          ctx.restore();
+        }
+
+        function drawCutsceneScene() {
+          var t = introTime;
+          var invasion = clamp01((t - 3.4) / 1.3);
+          var launch = easeOut((t - 8.1) / 1.5);
+          var ground = 298 + launch * 190;
+          // céu: entardecer calmo virando céu de invasão, depois espaço
+          var grad = ctx.createLinearGradient(0, 0, 0, H);
+          grad.addColorStop(0, "#274b8f");
+          grad.addColorStop(0.6, "#e8875a");
+          grad.addColorStop(1, "#f2a65a");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = "rgba(16,8,38," + (invasion * 0.62 + launch * 0.35) + ")";
+          ctx.fillRect(0, 0, W, H);
+          if (invasion > 0.25) {
+            ctx.fillStyle = "rgba(230,59,78," + (0.10 + Math.abs(Math.sin(time * 3.2)) * 0.10) * invasion + ")";
+            ctx.fillRect(0, 0, W, H);
+          }
+          bgStars.forEach(function (st) {
+            ctx.globalAlpha = 0.25 + invasion * 0.6;
+            ctx.fillStyle = st.c;
+            ctx.fillRect(Math.round(st.x), Math.round((st.y + time * 4) % H), st.s, st.s);
+          });
+          ctx.globalAlpha = 1;
+          // lua
+          ctx.fillStyle = "#fff3c4";
+          ctx.beginPath(); ctx.arc(216, 92, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(39,75,143,0.9)";
+          ctx.beginPath(); ctx.arc(223, 87, 10, 0, Math.PI * 2); ctx.fill();
+          // navinhas da invasão chegando
+          if (t > 3.4) {
+            for (var mi = 0; mi < 3; mi++) {
+              var mx = lerp(-30, 42 + mi * 72, easeOut((t - 3.4 - mi * 0.35) / 1.6));
+              drawMini({ x: mx, y: 104 + mi * 16 + Math.sin(time * 3 + mi * 2) * 3, seed: mi * 2.1 });
+            }
+          }
+          // robô alien gigante atrás das casas, pisando na Terra
+          if (t > 3.4) {
+            var robotX = lerp(292, 186, easeOut((t - 3.4) / 1.7));
+            drawGiantRobot(robotX, ground + 2, 0.94, t < 8.1);
+          }
+          // morros e chão
+          ctx.fillStyle = "#1d3a6e";
+          ctx.beginPath(); ctx.ellipse(26, ground + 8, 92, 36, 0, Math.PI, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(212, ground + 10, 102, 42, 0, Math.PI, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#1f6b3a";
+          ctx.fillRect(0, ground, W, H - ground + 190);
+          ctx.fillStyle = "#2b8a4b";
+          ctx.fillRect(0, ground, W, 5);
+          // rachaduras brilhando: a Terra vai explodir (fofo, sem ninguém se machucar)
+          if (t > 5.5) {
+            var crack = clamp01((t - 5.5) / 1.4);
+            ctx.strokeStyle = "rgba(255,138,61," + (0.55 + Math.sin(time * 9) * 0.3) + ")";
+            ctx.lineWidth = 3;
+            [[18, 0, 58, 12, 92, 4], [96, 14, 138, 4, 176, 14], [150, 2, 196, 12, 232, 3]].forEach(function (ln) {
+              ctx.beginPath();
+              ctx.moveTo(ln[0], ground + 6 + ln[1] * crack);
+              ctx.lineTo(ln[2], ground + 6 + ln[3] * crack);
+              ctx.lineTo(ln[4], ground + 6 + ln[5] * crack);
+              ctx.stroke();
+            });
+            for (var pf = 0; pf < 5; pf++) {
+              var puffX = 34 + pf * 46 + Math.sin(time * 2 + pf * 2.4) * 4;
+              var puffY = ground - 4 - Math.abs(Math.sin(time * 3 + pf * 1.7)) * 12 * crack;
+              ctx.fillStyle = pf % 2 ? "rgba(255,210,63,0.85)" : "rgba(255,138,61,0.85)";
+              ctx.beginPath(); ctx.arc(puffX, puffY, 6 + crack * 6, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = "rgba(255,255,255,0.8)";
+              ctx.beginPath(); ctx.arc(puffX - 3, puffY - 4, 4 + crack * 3, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+          // a nossa casa, do lado direito (o foguete pousou do esquerdo)
+          drawHomeHouse(178, ground, true);
+          // caminho do foguete até a porta
+          ctx.fillStyle = "rgba(255,243,196,0.55)";
+          for (var px0 = 66; px0 < 162; px0 += 16) ctx.fillRect(px0, ground - 3, 9, 3);
+          // foguete pousado, depois decolando
+          var rocketX = lerp(50, W / 2, launch);
+          var rocketBase = ground - launch * 235;
+          var flame = t < 7.6 ? 0 : clamp01((t - 7.6) / 0.5) * (0.7 + launch * 0.9);
+          if (t > 7.6 && launch < 0.25) {
+            ctx.fillStyle = "rgba(255,255,255,0.55)";
+            for (var cl = 0; cl < 6; cl++) {
+              ctx.beginPath();
+              ctx.arc(rocketX - 34 + cl * 14, ground - 2 - Math.abs(Math.sin(time * 7 + cl)) * 7, 8 + cl % 3 * 3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          drawLandedRocket(rocketX + (t > 7.6 && launch < 0.2 ? Math.sin(time * 46) * 1.6 : 0), rocketBase, flame);
+          // a gente: sai do foguete, vai pra casa, volta correndo e entra de novo
+          if (t > 0.5 && t < 7.7) {
+            var heroX, walk = 0, flip = false, wave = false;
+            if (t < 2.3) { heroX = lerp(66, 146, easeOut((t - 0.5) / 1.8)); walk = time * 11; }
+            else if (t < 3.4) { heroX = 146; wave = true; }
+            else if (t < 5.5) { heroX = lerp(146, 138, clamp01((t - 3.4) / 0.5)); }
+            else if (t < 7.0) { heroX = lerp(138, 72, easeOut((t - 5.5) / 1.5)); walk = time * 17; flip = true; }
+            else { heroX = lerp(72, 58, clamp01((t - 7.0) / 0.6)); walk = time * 11; flip = true; }
+            if (t >= 3.4 && t < 5.5) {
+              ctx.fillStyle = "#ffd23f";
+              ctx.font = "16px 'Press Start 2P', monospace";
+              ctx.textAlign = "center";
+              ctx.fillText("!", heroX, ground - 62 + Math.sin(time * 8) * 2);
+            }
+            if (wave) {
+              ctx.fillStyle = "#ff5d8f";
+              ctx.font = "13px monospace";
+              ctx.textAlign = "center";
+              ctx.fillText("♥", heroX - 14, ground - 58 - Math.abs(Math.sin(time * 4)) * 6);
+              ctx.fillText("♥", heroX + 16, ground - 64 - Math.abs(Math.cos(time * 4)) * 6);
+            }
+            ctx.save();
+            if (t > 7.0) ctx.globalAlpha = 1 - clamp01((t - 7.0) / 0.65);
+            drawHeroKid(heroX, ground, walk, flip, wave);
+            ctx.restore();
+          }
+          // legenda da historinha
+          var lines;
+          if (t < 2.3) lines = ["SAÍMOS DO FOGUETE!", "VAMOS PRA CASA! ♥"];
+          else if (t < 3.4) lines = ["NOSSA CASA! ♥", "QUE SAUDADE!"];
+          else if (t < 5.5) lines = ["A INVASÃO VOLTOU!", "UM ROBÔ ALIEN GIGANTE!"];
+          else if (t < 7.0) lines = ["A TERRA VAI EXPLODIR!", "CORRE PRO FOGUETE!"];
+          else if (t < 8.1) lines = ["ENTRA NO FOGUETE!", "VAMOS FUGIR!"];
+          else lines = ["FUJA PRO ESPAÇO! ★", "PEGUE 8 ESTRELAS!"];
+          drawCaption(lines);
+          if (t > 0.9 && t < 8.1) {
+            ctx.fillStyle = "rgba(10,16,48,0.75)";
+            ctx.fillRect(W - 118, H - 24, 110, 17);
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "7px 'Press Start 2P', monospace";
+            ctx.textAlign = "center";
+            ctx.fillText("TOQUE PARA PULAR ▶", W - 63, H - 12);
+          }
+        }
+
+        function drawEscapeBackground(dt) {
+          var grad = ctx.createLinearGradient(0, 0, 0, H);
+          grad.addColorStop(0, "#12082e");
+          grad.addColorStop(0.55, "#24104d");
+          grad.addColorStop(1, "#3d1230");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, W, H);
+          nebula.forEach(function (n) {
+            ctx.fillStyle = "rgba(255,138,61,0.13)";
+            for (var i = 0; i < 22; i++) {
+              var a = (i / 22) * Math.PI * 2;
+              var rr = n.r * (0.35 + ((i * 37) % 10) / 14);
+              ctx.fillRect(Math.round(n.x + Math.cos(a) * rr), Math.round(n.y + Math.sin(a) * rr * 0.62), 8, 6);
+            }
+          });
+          var speedMul = state === "playing" ? 1.7 : 0.5;
+          bgStars.forEach(function (st) {
+            st.y += st.v * speedMul * dt;
+            if (st.y > H + 6) { st.y = -6; st.x = Math.random() * W; }
+            ctx.globalAlpha = 0.55 + 0.4 * Math.sin(time * 3 + st.tw);
+            ctx.fillStyle = st.c;
+            ctx.fillRect(Math.round(st.x), Math.round(st.y), st.s, st.s + (state === "playing" ? 4 : 0));
+          });
+          ctx.globalAlpha = 1;
+          // pedaços longe voando
+          beltFarRocks.forEach(function (fr) {
+            if (state === "playing") fr.y += fr.v * 1.15 * dt;
+            if (fr.y > H + 24) { fr.y = -24; fr.x = Math.random() * W; }
+            ctx.fillStyle = "rgba(125,133,152,0.5)";
+            ctx.beginPath(); ctx.arc(fr.x, fr.y, fr.r, 0, Math.PI * 2); ctx.fill();
+          });
+          // a Terra explodindo lá embaixo, ficando para trás conforme a gente foge
+          var prog = clamp01(gotThisLevel / LEVELS[level].goal);
+          var celeb = state === "celebrate" ? clamp01(1 - Math.max(0, celebrateTimer) / 4.4) : 0;
+          var earthCy = 438 + prog * 58 + celeb * 96;
+          var earthR = 158 - prog * 36 - celeb * 26;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(W / 2, earthCy, earthR, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.fillStyle = "#2b7fd4";
+          ctx.fillRect(W / 2 - earthR, earthCy - earthR, earthR * 2, earthR * 2);
+          ctx.fillStyle = "#35c759";
+          [[-62, -96, 44], [38, -112, 52], [-8, -58, 36], [82, -62, 34], [-96, -52, 30]].forEach(function (blob) {
+            ctx.beginPath();
+            ctx.ellipse(W / 2 + blob[0], earthCy + blob[1], blob[2], blob[2] * 0.55, 0.4, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          ctx.fillStyle = "rgba(255,255,255,0.85)";
+          [[-78, -118], [6, -132], [72, -104], [-34, -76]].forEach(function (cl) {
+            ctx.beginPath();
+            ctx.ellipse(W / 2 + cl[0] + Math.sin(time * 0.7 + cl[0]) * 3, earthCy + cl[1], 26, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          // rachaduras de luz na Terra
+          ctx.strokeStyle = "rgba(255,210,63," + (0.65 + Math.sin(time * 8) * 0.3) + ")";
+          ctx.lineWidth = 4;
+          [[-90, -70, -38, -104, 6, -84], [6, -84, 44, -126, 88, -96], [-38, -104, -18, -140, 22, -150]].forEach(function (ln) {
+            ctx.beginPath();
+            ctx.moveTo(W / 2 + ln[0], earthCy + ln[1]);
+            ctx.lineTo(W / 2 + ln[2], earthCy + ln[3]);
+            ctx.lineTo(W / 2 + ln[4], earthCy + ln[5]);
+            ctx.stroke();
+          });
+          ctx.restore();
+          ctx.strokeStyle = "rgba(168,216,255,0.8)";
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(W / 2, earthCy, earthR, 0, Math.PI * 2); ctx.stroke();
+          // explosões fofas de pixel em volta da Terra
+          for (var pf = 0; pf < 7; pf++) {
+            var ang = -Math.PI * 0.92 + pf * (Math.PI * 0.84 / 6);
+            var px = W / 2 + Math.cos(ang) * earthR;
+            var py = earthCy + Math.sin(ang) * earthR;
+            var pr = (7 + Math.abs(Math.sin(time * 3.4 + pf * 1.9)) * 8) * (1 + celeb * 0.9);
+            ctx.fillStyle = pf % 2 ? "rgba(255,210,63,0.9)" : "rgba(255,138,61,0.9)";
+            ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "rgba(255,255,255,0.85)";
+            ctx.beginPath(); ctx.arc(px - pr * 0.3, py - pr * 0.35, pr * 0.45, 0, Math.PI * 2); ctx.fill();
+          }
+          if (celeb > 0) {
+            ctx.strokeStyle = "rgba(255,210,63," + (1 - celeb) * 0.8 + ")";
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(W / 2, earthCy - earthR * 0.55, 30 + celeb * 120, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          // o robô gigante ficou lá embaixo, acenando bravo (e pequenininho)
+          if (celeb < 0.7) {
+            drawGiantRobot(52, earthCy - earthR + 34 + prog * 10, 0.30, state === "playing");
+          }
+        }
+
         function drawBackground(dt) {
+          if (isEscape()) { drawEscapeBackground(dt); return; }
+          if (isMothership()) { drawMothershipBackground(dt); return; }
           if (isBelt()) { drawBeltBackground(dt); return; }
           if (isKeys()) { drawKeysBackground(dt); return; }
           if (isShow()) { drawShowBackground(dt); return; }
@@ -2626,6 +3271,25 @@
           tone(1175, 0.16, "sine", 0.09, 0, 1760);
           tone(1760, 0.2, "sine", 0.07, 0.1);
         }
+        function sndTeleport() {
+          tone(392, 0.75, "sine", 0.09, 0, 1568);
+          tone(1568, 0.55, "sine", 0.08, 0.55, 784);
+          [1046, 1318, 1568, 2093].forEach(function (f, i) {
+            tone(f, 0.16, "square", 0.04, 0.15 + i * 0.14);
+          });
+          tone(784, 0.3, "triangle", 0.08, 1.15);
+          tone(1046, 0.42, "triangle", 0.08, 1.32);
+        }
+        function sndBoomCute() {
+          tone(196, 0.42, "triangle", 0.11, 0, 65);
+          tone(392, 0.3, "sine", 0.07, 0.05, 98);
+          [1046, 1318, 1568].forEach(function (f, i) { tone(f, 0.12, "sine", 0.045, 0.16 + i * 0.08); });
+        }
+        function sndStomp() { tone(98, 0.2, "triangle", 0.12, 0, 55); }
+        function sndLaunch() {
+          tone(130, 0.9, "sawtooth", 0.045, 0, 520);
+          tone(261, 0.9, "triangle", 0.06, 0.08, 784);
+        }
         function sndSkin() {
           [523, 659, 784, 1046, 784, 1046, 1318, 1568].forEach(function (f, i) {
             tone(f, 0.18, "square", 0.055, i * 0.13);
@@ -2645,13 +3309,13 @@
         /* ---------- HUD ---------- */
         function updateHUD() {
           scoreEl.textContent = score;
-          phaseEl.textContent = "FASE " + (level + 1);
+          phaseEl.textContent = isBeltEasy() ? "10 FÁCIL" : "FASE " + (level + 1);
           var h = "";
           for (var i = 0; i < maxLives(); i++) h += i < lives ? "♥" : '<span class="off">♥</span>';
           heartsEl.innerHTML = h;
           var goal = LEVELS[level].goal;
           fillEl.style.width = Math.min(100, (gotThisLevel / goal) * 100) + "%";
-          var boss = isBoss();
+          var boss = isBoss() && !isEscape();
           throwBar.hidden = !boss;
           document.body.classList.toggle("boss", boss);
           document.body.classList.toggle("earth", isEarth());
@@ -2659,6 +3323,9 @@
           document.body.classList.toggle("show", isShow());
           document.body.classList.toggle("keys", isKeys());
           document.body.classList.toggle("belt", isBelt());
+          document.body.classList.toggle("belt-easy", isBeltEasy());
+          document.body.classList.toggle("mothership", isMothership());
+          document.body.classList.toggle("escape", isEscape());
           if (boss && isBelt()) {
             invLblEl.textContent = "ENERGIA";
             hitLblEl.textContent = "ALVOS " + targetsHit + "/" + LEVELS[level].goal;
@@ -2673,7 +3340,9 @@
             for (var gp = 0; gp < LEVELS[level].goal; gp++) tgtPips += '<span class="pip-hit' + (gp < targetsHit ? " on" : "") + '">◎</span>';
             hitPipsEl.innerHTML = tgtPips;
             throwBtn.classList.toggle("ready", inventory > 0 && state === "playing");
-            hintEl.innerHTML = "MIRE BEM NO CENTRO DO NÚCLEO ◎<br />DESVIE DAS PEDRAS E DO VENTO!";
+            hintEl.innerHTML = isBeltEasy()
+              ? "FASE 10 FÁCIL! ◎<br />PEDRAS DEVAGAR, SEM VENTO!"
+              : "MIRE BEM NO CENTRO DO NÚCLEO ◎<br />DESVIE DAS PEDRAS E DO VENTO!";
           } else if (boss && isKeys()) {
             invLblEl.textContent = "ASTEROIDES";
             var questLbl = ["CHAVES " + keysDefeated + "/3", "ABRA O BAÚ!", "CHAVE DO PORTAL", "ABRA O PORTAL!", "ESTRELAS " + spaceStarsGot + "/5"][keyQuest];
@@ -2727,9 +3396,9 @@
             throwBtn.classList.toggle("ready", !muted);
             hintEl.innerHTML = "ARRASTE O FOGUETE E PEGUE AS NOTAS ♪<br />A MÚSICA VAI FICAR MAIS RÁPIDA!";
           } else if (boss) {
-            var earth = isEarth();
+            var earth = isCure();
             invLblEl.textContent = earth ? "ANTÍDOTO" : "PEDRINHAS";
-            hitLblEl.textContent = earth ? "CURADOS " + curedCount + "/5" : "CÓCEGAS  ";
+            hitLblEl.textContent = earth ? "CURADOS " + curedCount + "/" + LEVELS[level].goal : "CÓCEGAS  ";
             throwTxtEl.textContent = earth ? "CURAR" : "JOGAR";
             throwIcoEl.textContent = earth ? "+" : "●";
             throwBtn.setAttribute("aria-label", earth ? "Curar com o antídoto" : "Jogar pedrinha de fogo");
@@ -2742,11 +3411,17 @@
             for (var b = 0; b < 5; b++) hp += '<span class="pip-hit' + (b < hits ? " on" : "") + '">' + (earth ? "♥" : "★") + '</span>';
             hitPipsEl.innerHTML = hp;
             throwBtn.classList.toggle("ready", inventory > 0 && state === "playing");
-            hintEl.innerHTML = earth
+            hintEl.innerHTML = isMothership()
+              ? "DENTRO DA NAVE-MÃE! PEGUE O ANTÍDOTO<br />APERTE CURAR E DESVIE DA GOSMA"
+              : earth
               ? "PEGUE O ANTÍDOTO E APERTE CURAR<br />ESCONDA-SE NA NUVEM DA GOSMA"
               : LEVELS[level].boss === "alien"
               ? "PEGUE AS PEDRINHAS E APERTE JOGAR<br />DESVIE DAS BOLHAS"
               : "PEGUE AS PEDRINHAS E APERTE JOGAR<br />CUIDADO COM AS NAVINHAS";
+          } else if (isEscape()) {
+            hintEl.innerHTML = state === "cutscene"
+              ? "A HISTÓRIA DA FASE 12...<br />TOQUE NA TELA PARA PULAR ▶"
+              : "QUASE FÁCIL: DESVIE DOS PEDAÇOS!<br />PEGUE 8 ESTRELAS ★ E FUJA!";
           } else {
             hintEl.innerHTML = "SEGURE OS BOTÕES OU ARRASTE O FOGUETE<br />NO TECLADO: SETAS";
           }
@@ -2772,7 +3447,7 @@
         function resetField() {
           stars = []; rocks = []; particles = []; floaters = [];
           bubbles = []; fireStones = []; shots = []; minis = [];
-          antidotes = []; people = []; slimes = []; clouds = []; invaders = [];
+          antidotes = []; people = []; slimes = []; clouds = []; invaders = []; guards = [];
           notes = [];
           showStars = []; lightRays = [];
           alienKeys = []; asteroids = []; spaceStars = [];
@@ -2799,6 +3474,11 @@
           beatTimer = 0; beatPhase = 0; beatCount = 0; noteTimer = 0.9;
           lastNoteX = -100; alienStepTimer = 0; alienStepKind = 0;
           alarmTimer = isEarth() ? 4.5 : 0;
+          if (isMothership()) {
+            for (var gi = 0; gi < 3; gi++) {
+              guards.push({ baseX: 52 + gi * 68, x: 52 + gi * 68, y: 66, seed: gi * 2.1, range: 24 });
+            }
+          }
           if (isEarth()) {
             for (var vi = 0; vi < 3; vi++) {
               invaders.push({ baseX: 52 + vi * 68, x: 52 + vi * 68, y: 50, seed: vi * 2.1, range: 26 });
@@ -2823,27 +3503,58 @@
         }
 
         function startLevel(lv) {
+          /* a fase 10 sempre começa na difícil; a fácil só vem pelo teleporte
+             (e continua fácil ao tentar de novo depois de perder nela) */
+          if (LEVELS[lv].boss !== "belt" || level !== lv) beltEasy = false;
           level = lv;
           gotThisLevel = 0;
           lives = maxLives();
           scoreAtLevelStart = score;
           resetField();
           state = "playing";
+          if (LEVELS[lv].boss === "escape" && !escapeIntroDone) {
+            /* fase 12 começa com a animação: sair do foguete, ir pra casa,
+               invasão com o robô gigante e fugir antes da Terra explodir */
+            state = "cutscene";
+            introTime = 0;
+            introStage = 0;
+          }
           if (LEVELS[lv].boss === "alien") { bannerLines = ["PEGUE AS", "PEDRINHAS!"]; bannerTimer = 2.6; }
           else if (LEVELS[lv].boss === "mother") { bannerLines = ["CUIDADO COM AS", "NAVINHAS!"]; bannerTimer = 2.6; }
           else if (LEVELS[lv].boss === "earth") { bannerLines = ["ALARME!", "A TERRA PRECISA DE AJUDA"]; bannerTimer = 3.2; sndAlarm(); }
           else if (LEVELS[lv].boss === "dance") { bannerLines = ["♪ DEVAGAR ♪", "PEGUE AS NOTAS!"]; bannerTimer = 2.0; }
           else if (LEVELS[lv].boss === "keys") { bannerLines = ["POUSAMOS NA LUA", "DE JÚPITER!"]; bannerTimer = 2.8; sndKeyJingle(); }
+          else if (LEVELS[lv].boss === "belt" && beltEasy) { bannerLines = ["FASE 10 FÁCIL!", "SEM VENTO SOLAR!"]; bannerTimer = 2.8; }
           else if (LEVELS[lv].boss === "belt") { bannerLines = ["DESAFIO MÁXIMO!", "MIRE NO CENTRO ◎"]; bannerTimer = 2.8; sndWindWarn(); }
+          else if (LEVELS[lv].boss === "mothership") { bannerLines = ["ENTRAMOS NA", "NAVE-MÃE! CURE TODOS!"]; bannerTimer = 3.0; sndAlarm(); }
+          else if (LEVELS[lv].boss === "escape" && state === "playing") { bannerLines = ["FUJA PRO ESPAÇO!", "PEGUE 8 ESTRELAS ★"]; bannerTimer = 2.6; sndLaunch(); }
           else bannerTimer = 0;
           hideOverlay();
           updatePauseIcon();
           updateHUD();
         }
 
+        function finishCutscene() {
+          if (state !== "cutscene") return;
+          escapeIntroDone = true;
+          state = "playing";
+          rocket.x = W / 2; rocket.y = 236;
+          rocket.vx = 0; rocket.vy = 0; rocket.tilt = 0; rocket.spin = 0;
+          rocket.invincible = 1.4;
+          starTimer = 0.15; rockTimer = 1.5;
+          bannerLines = ["FUJA PRO ESPAÇO!", "PEGUE 8 ESTRELAS ★"];
+          bannerTimer = 2.6;
+          dragTarget = null;
+          keys.left = keys.right = keys.up = keys.down = false;
+          document.querySelectorAll(".pad-btn.pressed").forEach(function (b) { b.classList.remove("pressed"); });
+          burst(rocket.x, rocket.y, 34, ["#ffd23f", "#ff8a3d", "#35c4e8", "#ffffff"]);
+          updateHUD();
+        }
+
         function startGame() {
           score = 0;
           showIntroDone = false;
+          escapeIntroDone = false;
           /* a nave Titânio conquistada continua valendo nas próximas fases */
           startLevel(0);
         }
@@ -2854,13 +3565,33 @@
           burst(rocket.x, rocket.y - 30, 46, ["#ffd23f", "#ff8a3d", "#35a7e8", "#7ee0c3", "#ffc7e3"]);
           if (level >= LEVELS.length - 1) {
             state = "champion";
+            showOverlay({
+              kicker: "TODO MUNDO SALVO!",
+              emoji: "★★★",
+              title: "CAMPEÃO!",
+              msg: "VOCÊ SALVOU TODO MUNDO,<br />FUGIU DO ROBÔ ALIEN<br />E ESCAPOU DA TERRA!<br />♥ ♥ ♥<br />★ " + score + " ESTRELAS",
+              button: "▶ JOGAR DE NOVO"
+            });
+          } else if (level === 10) {
+            showOverlay({
+              kicker: "TODO MUNDO CURADO!",
+              emoji: "★★★",
+              title: "MUITO BEM!",
+              msg: "FUGIMOS DA NAVE-MÃE!<br />VOLTAMOS PRA CASA...<br />MAS A INVASÃO VAI VOLTAR<br />COM UM ROBÔ ALIEN GIGANTE!",
+              button: "▶ FASE 12"
+            });
+          } else if (level === 9) {
             var precisao = shotsFired > 0 ? Math.round(shotsHit / shotsFired * 100) : 100;
             showOverlay({
               kicker: "NOVA SKIN DESBLOQUEADA!",
-              emoji: "★",
-              title: "CAMPEÃO!",
-              msg: "VOCÊ GANHOU A<br />NAVE TITÂNIO!<br />MAIS FORTE E ROBUSTA:<br />ESCUDO + 1 CORAÇÃO ♥<br />PARA AS PRÓXIMAS FASES!<br />PRECISÃO: " + precisao + "%<br />★ " + score + " ESTRELAS",
-              button: "▶ JOGAR DE NOVO"
+              emoji: "★★★",
+              title: "MUITO BEM!",
+              msg: (beltEasy
+                ? "FASE 10 FÁCIL VENCIDA!<br />VOCÊ GANHOU A<br />NAVE TITÂNIO!<br />ESCUDO + 1 CORAÇÃO ♥<br />"
+                : "VOCÊ GANHOU A<br />NAVE TITÂNIO!<br />MAIS FORTE E ROBUSTA:<br />ESCUDO + 1 CORAÇÃO ♥<br />")
+                + "PRECISÃO: " + precisao + "%<br />"
+                + "OS ALIENS SEQUESTRARAM<br />AS PESSOAS DA TERRA!<br />ENTRE NA NAVE-MÃE!",
+              button: "▶ FASE 11"
             });
           } else if (level === 2) {
             showOverlay({
@@ -2939,9 +3670,38 @@
             kicker: "OPS!",
             emoji: "♥",
             title: "QUASE!",
-            msg: "★ " + score + " ESTRELAS<br />VAMOS DE NOVO?",
-            button: "▶ TENTA DE NOVO"
+            msg: isBeltEasy()
+              ? "★ " + score + " ESTRELAS<br />FASE 10 FÁCIL<br />DE NOVO?"
+              : isEscape()
+              ? "★ " + score + " ESTRELAS<br />A FUGA<br />DE NOVO?"
+              : "★ " + score + " ESTRELAS<br />VAMOS DE NOVO?",
+            button: isBeltEasy() ? "▶ FÁCIL DE NOVO" : "▶ TENTA DE NOVO"
           });
+          updateHUD();
+        }
+
+        /* perdeu todos os corações na fase 10 difícil: em vez de voltar para a
+           difícil, a nave é teleportada para a fase 10 fácil (a mesma fase 10) */
+        function startTeleport() {
+          state = "teleport";
+          teleportTimer = 2.6;
+          beltEasy = true;
+          score = scoreAtLevelStart;
+          gotThisLevel = 0;
+          targetsHit = 0;
+          lives = maxLives();
+          cores = []; energyCells = []; bolts = []; shots = []; rocks = []; stars = [];
+          floaters = [];
+          windPhase = 0; windTime = 0;
+          flash = 0; shake = 0;
+          rocket.invincible = 0; /* sem piscar no portal: os perigos já sumiram */
+          dragTarget = null;
+          keys.left = keys.right = keys.up = keys.down = false;
+          document.querySelectorAll(".pad-btn.pressed").forEach(function (b) { b.classList.remove("pressed"); });
+          bannerLines = ["TELETRANSPORTE!", "FASE 10 FÁCIL!"];
+          bannerTimer = teleportTimer;
+          sndTeleport();
+          burst(rocket.x, rocket.y, 46, ["#35c4e8", "#7ee0c3", "#ffd23f", "#a8d8ff", "#ffffff"]);
           updateHUD();
         }
 
@@ -3014,16 +3774,22 @@
           burst(x, y, 18, colors);
           floater(rocket.x, rocket.y - 32, "OPS!", "#ff7d9c");
           updateHUD();
-          if (lives <= 0) { gameOver(); return true; }
+          if (lives <= 0) {
+            /* na fase 10 difícil não tem game over: teleporta para a fácil.
+               Na fácil, perder os corações reinicia a fácil mesmo. */
+            if (isBelt() && !beltEasy) startTeleport();
+            else gameOver();
+            return true;
+          }
           return false;
         }
 
         function throwStone() {
-          if (state !== "playing" || !isBoss() || isDance() || isShow()) return;
+          if (state !== "playing" || !isBoss() || isDance() || isShow() || isEscape()) return;
           ensureAudio();
           if (isBelt()) { throwLaser(); return; }
           if (isKeys()) { throwAsteroid(); return; }
-          if (isEarth()) { throwAntidote(); return; }
+          if (isCure()) { throwAntidote(); return; }
           if (inventory <= 0) {
             tone(330, 0.12, "triangle", 0.07);
             floater(rocket.x, rocket.y - 32, "SEM PEDRINHA", "#ffc7e3");
@@ -3083,10 +3849,14 @@
 
         function startCelebrate() {
           state = "celebrate";
-          celebrateTimer = isBelt() ? 4.8 : (isKeys() ? 4.2 : (isShow() ? 4.6 : (isDance() ? 4.0 : (isEarth() ? 3.4 : 2.8))));
+          celebrateTimer = isEscape() ? 4.4 : (isBelt() ? 4.8 : (isKeys() ? 4.2 : (isShow() ? 4.6 : (isDance() ? 4.0 : (isMothership() ? 4.2 : (isEarth() ? 3.4 : 2.8))))));
           bossFriend = true;
           dizzyTimer = 0;
-          if (isBelt()) {
+          if (isEscape()) {
+            rocks = []; stars = []; shots = [];
+            sndBoomCute();
+            shake = Math.max(shake, 3);
+          } else if (isBelt()) {
             cores = []; energyCells = []; bolts = []; shots = []; rocks = [];
             /* recompensa: a nave se transforma na Titânio, forte e robusta */
             skinUnlocked = true;
@@ -3113,7 +3883,7 @@
               });
             }
           }
-          else if (isEarth()) { slimes = []; antidotes = []; shots = []; }
+          else if (isCure()) { slimes = []; antidotes = []; shots = []; }
           else { bubbles = []; fireStones = []; shots = []; }
           dragTarget = null;
           sndFanfare();
@@ -3123,7 +3893,7 @@
             burst(40, 90, 26, ["#ff5d8f", "#ffd23f", "#35c4e8", "#7ee0c3"]);
             burst(W - 40, 90, 26, ["#ff5d8f", "#ffd23f", "#35c4e8", "#7ee0c3"]);
           }
-          floater(p.x, p.y + (isDance() ? 62 : 44), isBelt() ? "NAVE TITÂNIO! ★" : (isKeys() ? "FUGIMOS! ★" : (isShow() ? "HA HA HA!" : (isDance() ? "FESTA DA DANÇA! ♪" : (isEarth() ? "OBRIGADO! ♥" : "AMIGO! ♥")))), "#ff7d9c");
+          floater(p.x, p.y + (isDance() ? 62 : 44), isEscape() ? "ESCAPAMOS! ★" : (isBelt() ? "NAVE TITÂNIO! ★" : (isKeys() ? "FUGIMOS! ★" : (isShow() ? "HA HA HA!" : (isDance() ? "FESTA DA DANÇA! ♪" : (isMothership() ? "FUGIMOS! ♥" : (isEarth() ? "OBRIGADO! ♥" : "AMIGO! ♥")))))), "#ff7d9c");
           updateHUD();
         }
 
@@ -3152,7 +3922,7 @@
         function spawnHeart() {
           stars.push({
             x: 24 + Math.random() * (W - 48), y: -16,
-            vy: LEVELS[level].fall * 0.8,
+            vy: isBeltEasy() ? 52 : LEVELS[level].fall * 0.8,
             seed: Math.random() * Math.PI * 2, big: false, heart: true
           });
         }
@@ -3168,6 +3938,7 @@
           }
           rocks.push({
             x: 22 + Math.random() * (W - 44), y: -22, r: r,
+            vx: isEscape() ? (Math.random() - 0.5) * 30 : 0,
             vy: LEVELS[level].fall * (0.9 + Math.random() * 0.45),
             seed: Math.random() * Math.PI * 2, craters: craters
           });
@@ -3236,7 +4007,7 @@
           slimes.push({
             x: inv.x + (Math.random() - 0.5) * 16, y: inv.y + 14,
             r: 8,
-            vy: 46 + Math.random() * 12,
+            vy: isMothership() ? 38 + Math.random() * 10 : 46 + Math.random() * 12,
             seed: Math.random() * Math.PI * 2
           });
         }
@@ -3410,7 +4181,9 @@
         function spawnCore(slot) {
           var sl = CORE_SLOTS[slot];
           cores.push({
-            slot: slot, baseX: sl.x, baseY: sl.y, amp: sl.amp,
+            slot: slot, baseX: sl.x, baseY: sl.y,
+            /* na fácil o núcleo balança bem pouquinho, quase parado */
+            amp: beltEasy ? sl.amp * 0.5 : sl.amp,
             x: sl.x, y: sl.y,
             phase: Math.random() * Math.PI * 2,
             seed: Math.random() * Math.PI * 2
@@ -3428,9 +4201,12 @@
           }
           rocks.push({
             x: 20 + Math.random() * (W - 40), y: -22, r: r,
-            /* pedras rápidas e atravessadas: tem que ter destreza para desviar */
-            vx: (Math.random() - 0.5) * 76,
-            vy: 104 + Math.random() * 46 + targetsHit * 3,
+            /* difícil: pedras rápidas e atravessadas, tem que ter destreza.
+               fácil: bem mais devagar e quase retinhas, dá tempo de desviar */
+            vx: (Math.random() - 0.5) * (beltEasy ? 30 : 76),
+            vy: beltEasy
+              ? 50 + Math.random() * 20 + targetsHit * 1.5
+              : 104 + Math.random() * 46 + targetsHit * 3,
             seed: Math.random() * Math.PI * 2, craters: craters
           });
         }
@@ -3478,7 +4254,7 @@
           shake = Math.max(shake, 2.5);
           if (targetsHit >= LEVELS[level].goal) { updateHUD(); startCelebrate(); return; }
           if (targetsHit % 3 === 0) {
-            bannerLines = ["MAIS RÁPIDO!", "CUIDADO!"];
+            bannerLines = beltEasy ? ["MUITO BEM!", "CONTINUA!"] : ["MAIS RÁPIDO!", "CUIDADO!"];
             bannerTimer = 1.6;
             sndFaster();
           }
@@ -3487,15 +4263,19 @@
         }
         function updateBeltEntities(dt) {
           var i;
-          /* núcleos balançando de um lado para o outro, cada vez mais rápido */
-          var coreSpeed = 1.15 + targetsHit * 0.13;
+          /* núcleos balançando de um lado para o outro, cada vez mais rápido
+             (na fácil, bem devagarinho do começo ao fim) */
+          var coreSpeed = beltEasy ? 0.5 + targetsHit * 0.04 : 1.15 + targetsHit * 0.13;
           cores.forEach(function (c) {
             c.phase += dt * coreSpeed;
             c.x = c.baseX + Math.sin(c.phase) * c.amp;
-            c.y = c.baseY + Math.sin(time * 1.7 + c.seed) * 6;
+            c.y = c.baseY + Math.sin(time * (beltEasy ? 1 : 1.7) + c.seed) * (beltEasy ? 3 : 6);
           });
-          /* vento solar: avisa, depois empurra a nave de lado */
-          if (windPhase === 0) {
+          /* vento solar: avisa, depois empurra a nave de lado.
+             Na fase 10 fácil não tem vento nenhum. */
+          if (beltEasy) {
+            windPhase = 0; windTime = 0;
+          } else if (windPhase === 0) {
             windTimer -= dt;
             if (windTimer <= 0) {
               windPhase = 1; windTime = 0.9;
@@ -3550,14 +4330,15 @@
                  vale o quanto ele passou perto do centro */
               if (!(prevY > c.y && sh.y <= c.y)) continue;
               var dx = Math.abs(sh.x - c.x);
-              var hitR = skinUnlocked ? 16 : 13;
+              /* na fácil o centro do núcleo é bem maior: acertar fica fácil */
+              var hitR = beltEasy ? 22 : (skinUnlocked ? 16 : 13);
               if (dx < hitR) {
                 cores.splice(ci, 1);
                 consumed = true;
                 hitCore(c);
                 break;
               }
-              if (dx < 23) {
+              if (dx < (beltEasy ? 33 : 23)) {
                 /* bateu no anel blindado: quase! tem que ser no centro */
                 consumed = true;
                 sndDeflect();
@@ -3899,6 +4680,12 @@
             floater(rocket.x, rocket.y - 34, "ESCONDIDO!", "#ffffff");
           }
 
+          /* guardas alienígenas patrulhando dentro da nave-mãe */
+          guards.forEach(function (g) {
+            g.x = g.baseX + Math.sin(time * 0.65 + g.seed) * g.range;
+            g.y = 66 + Math.sin(time * 1.8 + g.seed) * 4;
+          });
+
           /* navinhas invasoras patrulhando o topo */
           invaders.forEach(function (inv) {
             inv.x = inv.baseX + Math.sin(time * 0.7 + inv.seed) * inv.range;
@@ -4047,9 +4834,65 @@
             return f.t < 0.9;
           });
 
+          if (state === "cutscene") {
+            introTime += dt;
+            var stageAt = [0.5, 3.4, 5.5, 7.0, 7.6, 8.6];
+            while (introStage < stageAt.length && introTime >= stageAt[introStage]) {
+              if (introStage === 0) sndClick();
+              else if (introStage === 1) { sndAlarm(); sndStomp(); shake = 4; }
+              else if (introStage === 2) { sndBoomCute(); shake = 5; }
+              else if (introStage === 3) sndClick();
+              else if (introStage === 4) sndLaunch();
+              else if (introStage === 5) sndBoomCute();
+              introStage += 1;
+            }
+            if (introTime > 3.4 && introTime < 5.5 && Math.sin(introTime * 5.2) > 0.96) {
+              shake = Math.max(shake, 2.6);
+              if (Math.random() < 0.5) sndStomp();
+            }
+            if (introTime >= 5.5 && introTime < 8.1) shake = Math.max(shake, 1.7);
+            if (introTime >= 9.6) finishCutscene();
+            return;
+          }
+
+          if (state === "teleport") {
+            /* portal girando: a nave roda no meio dos anéis e pousa na fase 10 fácil */
+            teleportTimer -= dt;
+            if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
+            rocket.x += (W / 2 - rocket.x) * Math.min(1, dt * 2.6);
+            rocket.y += (226 - rocket.y) * Math.min(1, dt * 2.6);
+            rocket.spin += dt * 8.5;
+            rocket.tilt = 0;
+            if (Math.random() < dt * 46) {
+              var pa = Math.random() * Math.PI * 2;
+              var pr = 34 + Math.random() * 26;
+              particles.push({
+                x: rocket.x + Math.cos(pa) * pr, y: rocket.y + Math.sin(pa) * pr,
+                vx: -Math.cos(pa) * 62, vy: -Math.sin(pa) * 62,
+                life: 0.55, t: 0, s: 3,
+                c: ["#35c4e8", "#7ee0c3", "#ffd23f", "#a8d8ff", "#ffffff"][Math.floor(Math.random() * 5)]
+              });
+            }
+            if (teleportTimer <= 0) {
+              startLevel(level); /* mesma fase 10, agora na fácil */
+              rocket.invincible = 1.2;
+              burst(rocket.x, rocket.y, 36, ["#35c4e8", "#7ee0c3", "#ffd23f", "#ffffff"]);
+            }
+            return;
+          }
+
           if (state === "celebrate") {
             celebrateTimer -= dt;
-            if (isBelt()) {
+            if (isEscape()) {
+              if (Math.random() < dt * 34) {
+                particles.push({
+                  x: Math.random() * W, y: -6,
+                  vx: (Math.random() - 0.5) * 26, vy: 36 + Math.random() * 38,
+                  life: 1.8, t: 0, s: 3,
+                  c: ["#ffd23f", "#ff8a3d", "#35c4e8", "#7ee0c3", "#ffffff"][Math.floor(Math.random() * 5)]
+                });
+              }
+            } else if (isBelt()) {
               if (Math.random() < dt * 34) {
                 particles.push({
                   x: Math.random() * W, y: -6,
@@ -4094,6 +4937,27 @@
                   vx: (Math.random() - 0.5) * 26, vy: 34 + Math.random() * 36,
                   life: 1.7, t: 0, s: 3,
                   c: confCols[Math.floor(Math.random() * confCols.length)]
+                });
+              }
+            } else if (isMothership()) {
+              // porta aberta: guardas acenam dos lados, pessoas curadas comemoram
+              guards.forEach(function (g, gi2) {
+                var gx2 = gi2 === 1 ? W / 2 : (gi2 === 0 ? 34 : W - 34);
+                g.baseX += (gx2 - g.baseX) * Math.min(1, dt * 2);
+                g.x = g.baseX;
+                g.y += (66 - g.y) * Math.min(1, dt * 2);
+              });
+              people.forEach(function (p) {
+                p.cureTimer += dt;
+                p.x += p.vx * 0.4 * dt;
+                p.y += p.vy * 0.35 * dt;
+              });
+              if (Math.random() < dt * 26) {
+                particles.push({
+                  x: Math.random() * W, y: -6,
+                  vx: (Math.random() - 0.5) * 26, vy: 34 + Math.random() * 36,
+                  life: 1.7, t: 0, s: 3,
+                  c: ["#7ee0c3", "#35c4e8", "#ffd23f", "#ff5d8f"][Math.floor(Math.random() * 4)]
                 });
               }
             } else if (isEarth()) {
@@ -4178,10 +5042,10 @@
           rocket.x += rocket.vx * dt;
           rocket.y += rocket.vy * dt;
           rocket.x = Math.max(20, Math.min(W - 20, rocket.x));
-          var minRocketY = isBelt() ? 132 : (isKeys() ? 92
+          var minRocketY = isEscape() ? 38 : (isBelt() ? 132 : (isKeys() ? 92
             : (isShow() ? (showTime < SHOW_BORN_AT ? 212 : 152)
-            : (isDance() ? 140 : (isEarth() ? 104 : (isBoss() ? 118 : 34)))));
-          rocket.y = Math.max(minRocketY, Math.min(isKeys() ? 264 : (isEarth() ? 264 : (isShow() ? 284 : H - 30)), rocket.y));
+            : (isDance() ? 140 : (isCure() ? 104 : (isBoss() ? 118 : 34))))));
+          rocket.y = Math.max(minRocketY, Math.min(isEscape() ? H - 34 : (isKeys() ? 264 : (isCure() ? 264 : (isShow() ? 284 : H - 30))), rocket.y));
           var targetTilt = Math.max(-0.32, Math.min(0.32, rocket.vx * 0.0016));
           rocket.tilt += (targetTilt - rocket.tilt) * Math.min(1, dt * 10);
 
@@ -4196,11 +5060,24 @@
 
           /* spawning */
           var cfg = LEVELS[level];
-          if (cfg.boss === "belt") {
+          if (cfg.boss === "escape") {
+            starTimer -= dt; rockTimer -= dt;
+            if (starTimer <= 0) {
+              if (stars.filter(function (st) { return !st.heart; }).length < 4) spawnStar();
+              starTimer = 0.95 * (0.8 + Math.random() * 0.5);
+            }
+            if (rockTimer <= 0) {
+              spawnRock();
+              rockTimer = Math.max(0.92, 1.28 - gotThisLevel * 0.04) * (0.85 + Math.random() * 0.4);
+            }
+          } else if (cfg.boss === "belt") {
             beltRockTimer -= dt;
             if (beltRockTimer <= 0) {
               spawnBeltRock();
-              beltRockTimer = Math.max(0.52, 0.92 - targetsHit * 0.05) * (0.8 + Math.random() * 0.45);
+              /* na fácil as pedras também vêm bem mais espaçadas */
+              beltRockTimer = beltEasy
+                ? Math.max(1.1, 1.5 - targetsHit * 0.05) * (0.85 + Math.random() * 0.5)
+                : Math.max(0.52, 0.92 - targetsHit * 0.05) * (0.8 + Math.random() * 0.45);
             }
             cellTimer -= dt;
             if (cellTimer <= 0) {
@@ -4252,7 +5129,7 @@
               }
             }
           } else if (cfg.boss === "dance") {
-          } else if (cfg.boss === "earth") {
+          } else if (cfg.boss === "earth" || cfg.boss === "mothership") {
             antidoteTimer -= dt;
             if (antidoteTimer <= 0) {
               if (antidotes.length < 3 && inventory < 3) spawnAntidote();
@@ -4266,15 +5143,18 @@
             }
             slimeTimer -= dt;
             if (slimeTimer <= 0) {
-              if (invaders.length && slimes.length < 5) {
-                spawnSlime(invaders[Math.floor(Math.random() * invaders.length)]);
+              var slimeFrom = cfg.boss === "mothership" ? guards : invaders;
+              if (slimeFrom.length && slimes.length < (cfg.boss === "mothership" ? 4 : 5)) {
+                spawnSlime(slimeFrom[Math.floor(Math.random() * slimeFrom.length)]);
               }
-              slimeTimer = 1.7 + Math.random() * 0.7;
+              slimeTimer = cfg.boss === "mothership" ? 2.0 + Math.random() * 0.7 : 1.7 + Math.random() * 0.7;
             }
-            cloudTimer -= dt;
-            if (cloudTimer <= 0) {
-              if (clouds.length < 1) spawnCloud();
-              cloudTimer = clouds.length < 1 ? 1.2 : 2.2;
+            if (cfg.boss === "earth") {
+              cloudTimer -= dt;
+              if (cloudTimer <= 0) {
+                if (clouds.length < 1) spawnCloud();
+                cloudTimer = clouds.length < 1 ? 1.2 : 2.2;
+              }
             }
           } else if (cfg.boss) {
             stoneTimer -= dt;
@@ -4316,12 +5196,20 @@
                 burst(s.x, s.y, 14, ["#ff7d9c", "#ffc7e3", "#ffffff"]);
               } else {
                 var pts = s.big ? 3 : 1;
-                score += pts; gotThisLevel += pts;
+                score += pts;
                 sndCollect(s.big);
-                floater(rocket.x, rocket.y - 30, "+" + pts + " ★", "#ffd23f");
                 burst(s.x, s.y, s.big ? 24 : 13, ["#ffd23f", "#ffe873", "#ffffff"]);
-                updateHUD();
-                if (gotThisLevel >= cfg.goal) { levelComplete(); return; }
+                if (isEscape()) {
+                  gotThisLevel += 1;
+                  floater(rocket.x, rocket.y - 30, "★ " + gotThisLevel + "/" + cfg.goal, "#ffd23f");
+                  updateHUD();
+                  if (gotThisLevel >= cfg.goal) { startCelebrate(); return; }
+                } else {
+                  gotThisLevel += pts;
+                  floater(rocket.x, rocket.y - 30, "+" + pts + " ★", "#ffd23f");
+                  updateHUD();
+                  if (gotThisLevel >= cfg.goal) { levelComplete(); return; }
+                }
               }
               updateHUD();
               continue;
@@ -4350,7 +5238,7 @@
           if (cfg.boss === "keys") { updateKeysEntities(dt); return; }
           if (cfg.boss === "show") { updateShowEntities(dt); return; }
           if (cfg.boss === "dance") { updateDanceEntities(dt); return; }
-          if (cfg.boss === "earth") { updateEarthEntities(dt); return; }
+          if (cfg.boss === "earth" || cfg.boss === "mothership") { updateEarthEntities(dt); return; }
 
           /* pedrinhas de fogo para coletar */
           for (i = fireStones.length - 1; i >= 0; i--) {
@@ -4431,6 +5319,21 @@
           if (shake > 0) {
             ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
           }
+          if (state === "cutscene") {
+            drawCutsceneScene();
+            particles.forEach(function (p) {
+              ctx.globalAlpha = Math.max(0, 1 - p.t / p.life);
+              ctx.fillStyle = p.c;
+              ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s);
+            });
+            ctx.globalAlpha = 1;
+            ctx.restore();
+            if (flash > 0) {
+              ctx.fillStyle = "rgba(230,59,78," + (flash * 0.35) + ")";
+              ctx.fillRect(0, 0, W, H);
+            }
+            return;
+          }
           drawBackground(dt);
 
           if (state === "celebrate" && LEVELS[level].boss === "alien") drawPortal();
@@ -4465,8 +5368,9 @@
             showStars.forEach(drawStarItem);
             lightRays.forEach(drawLightRay);
           }
-          if (isEarth() && state !== "menu") {
+          if (isCure() && state !== "menu") {
             invaders.forEach(drawMini);
+            guards.forEach(drawGuard);
             people.forEach(drawPerson);
             antidotes.forEach(function (a) { drawAntidoteBottle(a.x, a.y, 1, a.seed); });
             slimes.forEach(drawSlime);
@@ -4503,6 +5407,22 @@
             else drawFireStone(sh.x, sh.y, 3, sh.seed);
           });
           drawRocket();
+          if (state === "teleport") {
+            /* anéis do portal girando em volta da nave */
+            var portalCols = ["#35c4e8", "#7ee0c3", "#ffd23f"];
+            for (var ring = 0; ring < 3; ring++) {
+              ctx.strokeStyle = portalCols[ring];
+              ctx.globalAlpha = 0.85 - ring * 0.18;
+              ctx.lineWidth = 4;
+              for (var seg2 = 0; seg2 < 3; seg2++) {
+                var ra = time * (5.5 - ring * 1.3) * (ring % 2 ? -1 : 1) + seg2 * (Math.PI * 2 / 3);
+                ctx.beginPath();
+                ctx.arc(rocket.x, rocket.y, 36 + ring * 13 + Math.sin(time * 7 + ring) * 3, ra, ra + 1.35);
+                ctx.stroke();
+              }
+            }
+            ctx.globalAlpha = 1;
+          }
           // a chave conquistada voa juntinho do foguete
           if (isKeys() && state !== "menu" && hasPortalKey && keyQuest >= 3) {
             drawTrailKey(rocket.x + 34, rocket.y + 16, 0.8, false);
@@ -4545,7 +5465,13 @@
           if (isBelt() && state === "celebrate") {
             drawShowBanner("NOVA SKIN: TITÂNIO!", 132);
           }
-          if (bannerTimer > 0 && state === "playing") {
+          if (isMothership() && state === "celebrate") {
+            drawShowBanner("FUGIMOS DA NAVE-MÃE!", 132);
+          }
+          if (isEscape() && state === "celebrate") {
+            drawShowBanner("ESCAPAMOS PRO ESPAÇO!", 132);
+          }
+          if (bannerTimer > 0 && (state === "playing" || state === "teleport")) {
             ctx.globalAlpha = Math.min(1, bannerTimer);
             ctx.fillStyle = "rgba(10,16,48,0.82)";
             ctx.fillRect(14, 128, W - 28, 58);
@@ -4586,6 +5512,7 @@
           function press(e) {
             e.preventDefault();
             ensureAudio();
+            if (state === "cutscene") { finishCutscene(); return; }
             keys[dir] = true;
             btn.classList.add("pressed");
             if (btn.setPointerCapture && e.pointerId !== undefined) {
@@ -4627,6 +5554,11 @@
           };
         }
         canvas.addEventListener("pointerdown", function (e) {
+          if (state === "cutscene") {
+            ensureAudio();
+            if (introTime > 0.4) finishCutscene();
+            return;
+          }
           if (state !== "playing") return;
           ensureAudio();
           dragTarget = canvasPos(e);
@@ -4652,8 +5584,9 @@
             keys[KEYMAP[e.key]] = true;
             e.preventDefault();
           } else if (e.key === " " || e.key === "Enter") {
-            if (state === "playing" && isBoss() && !isDance() && !isShow()) { e.preventDefault(); throwStone(); }
-            else if (state !== "playing" && state !== "celebrate") { e.preventDefault(); playBtn.click(); }
+            if (state === "cutscene") { e.preventDefault(); ensureAudio(); finishCutscene(); }
+            else if (state === "playing" && isBoss() && !isDance() && !isShow() && !isEscape()) { e.preventDefault(); throwStone(); }
+            else if (state !== "playing" && state !== "celebrate" && state !== "teleport") { e.preventDefault(); playBtn.click(); }
           } else if (e.key === "p" || e.key === "P" || e.key === "Escape") {
             togglePause();
           } else if (e.key === "m" || e.key === "M") {
